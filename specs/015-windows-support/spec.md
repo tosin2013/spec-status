@@ -102,7 +102,7 @@ A Windows user, or an AI agent following the published prompt, finds PowerShell 
 - **Long paths:** paths longer than the classic 260-character limit inside the root are read or refused visibly, never truncated or redirected.
 - **Hard links:** two paths to one file are counted once, as on Unix.
 - **Root on a network share or a mapped drive:** the root is used as given. Links and junctions under it are still refused.
-- **Text output in a Windows console:** colors are used only when explicitly requested, or when the output is a console that supports them. Width comes from `COLUMNS`, otherwise 80, as on other platforms.
+- **Text output in a Windows console:** colors are used only when explicitly requested (`--color=always`). Automatic color stays off on Windows in this release. Width comes from `COLUMNS`, otherwise 80, as on other platforms.
 - **Line endings in project files:** roadmap and tasks files with CRLF endings are already read correctly on every platform. Report bytes are the same whichever line endings the input uses.
 - **Windows Arm machines running x64 binaries under emulation:** the arm64 archive is the one smoke-tested on Arm. The test jobs check the real machine type, as the other platforms do.
 
@@ -118,7 +118,7 @@ A Windows user, or an AI agent following the published prompt, finds PowerShell 
   - size and count limits;
   - detection of files that change during a read.
 - **FR-002**: Symbolic links, directory junctions and other reparse points MUST be refused on every path component under the root, including the roadmap itself, with the same diagnostic kinds as Unix symlinks.
-- **FR-003**: Root-relative paths MUST be refused as unsafe when:
+- **FR-003**: On every platform (owner choice 2026-11-24, so one project gives one report everywhere), root-relative paths MUST be refused as unsafe when:
   - a component contains an alternate data stream marker;
   - a component is a reserved device name (with or without an extension);
   - a component ends with a dot or space;
@@ -131,7 +131,7 @@ A Windows user, or an AI agent following the published prompt, finds PowerShell 
 - **FR-008**: Each release MUST include `spec_<v>_windows_amd64.zip` and `spec_<v>_windows_arm64.zip`. Each contains a top-level folder with `spec.exe`, LICENSE and README.md, appears in the checksums file, and is smoke-tested on a native Windows machine with the same checks as the other archives. The release MUST NOT be drafted unless both pass.
 - **FR-009**: Documentation MUST include PowerShell install steps with checksum verification, list both Windows platforms, and map them in the agent prompt. The limits page MUST state any Windows-specific limit that remains.
 - **FR-010**: The `pkg/status` library MUST work on Windows by the same code path and still link only the standard library and this module.
-- **FR-011**: Behavior on Linux and macOS MUST be unchanged, byte for byte, on all existing fixtures.
+- **FR-011**: Behavior on Linux and macOS MUST be unchanged, byte for byte, on all existing fixtures. The only intended change there is FR-003: names in those forms are now refused, which is listed in the release notes as a pre-1.0 behavior change.
 
 ### Key Entities
 
