@@ -53,7 +53,12 @@ A project may contain, by accident or on purpose, a symbolic link or directory j
 **Acceptance Scenarios**:
 
 1. **Given** a linked tasks file that is a symbolic link or sits under a directory junction, **When** the report runs, **Then** the file is refused as unsafe and its content is not counted, matching the Linux behavior for symlinks.
-2. **Given** a `Spec dir` or tasks reference using an alternate data stream (`tasks.md:hidden`), a reserved name (`CON`, `nul.md`, `COM1`), a trailing dot or space, a drive letter (`C:`) or a UNC prefix (`\\server\share`), **When** the report runs, **Then** it is refused as an unsafe path.
+2. **Given** a `Spec dir` or tasks reference that uses one of these forms, **When** the report runs, **Then** it is refused as an unsafe path:
+   - an alternate data stream (`tasks.md:hidden`);
+   - a reserved name (`CON`, `nul.md`, `COM1`);
+   - a trailing dot or space;
+   - an 8.3 short name (`SPECS~1`);
+   - a drive letter (`C:`) or a UNC prefix (`\\server\share`).
 3. **Given** a roadmap path that is itself a link or junction, **When** `spec status` runs, **Then** it stops with the same fatal code as on Linux.
 4. **Given** a sensitive file name in any letter case (for example `.ENV`), **When** it is referenced, **Then** it is refused without being opened, as on other platforms.
 5. **Given** a file replaced or changed between the safety check and the read, **When** the report runs, **Then** the change is detected and refused, as on other platforms.
@@ -113,7 +118,12 @@ A Windows user, or an AI agent following the published prompt, finds PowerShell 
   - size and count limits;
   - detection of files that change during a read.
 - **FR-002**: Symbolic links, directory junctions and other reparse points MUST be refused on every path component under the root, including the roadmap itself, with the same diagnostic kinds as Unix symlinks.
-- **FR-003**: Root-relative paths MUST be refused as unsafe when a component contains an alternate data stream marker, is a reserved device name (with or without an extension), ends with a dot or space, or when the path has a drive or UNC prefix.
+- **FR-003**: Root-relative paths MUST be refused as unsafe when:
+  - a component contains an alternate data stream marker;
+  - a component is a reserved device name (with or without an extension);
+  - a component ends with a dot or space;
+  - a component has the form of an 8.3 short name (a `~` followed by digits in the name part), because a short alias such as `SECRET~1.JSO` could get a sensitive file past the name filter;
+  - the path has a drive or UNC prefix.
 - **FR-004**: The same file reached by two paths (hard link, or a different letter case) MUST be counted once.
 - **FR-005**: Report content (JSON bytes, text facts, exit codes) for a given set of files MUST be identical on Windows and on the other platforms. Paths in reports use `/`.
 - **FR-006**: Pull-request CI MUST run the full test suite on native Windows amd64 and arm64 machines and check each job's actual platform. Unix-only tests MUST be skipped with a stated reason or have a Windows equivalent.
