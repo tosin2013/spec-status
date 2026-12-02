@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.8.1 → 1.9.0
+Bump rationale: MINOR — one new planned spec and one decision.
+
+Changes this revision:
+  - 021 Issues-to-roadmap skill added, planned (D-2026-12-02-01; after 020):
+    two-way issue/roadmap reconciliation with `Issue #N` links in item notes
+
+Specs affected: none yet
+Open questions added/resolved: none
+
+Previous revision (1.8.1, 2026-11-25):
 Version change: 1.8.0 → 1.8.1
 Bump rationale: PATCH — status transition.
 
@@ -1028,6 +1039,63 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   minor release. Today a Windows build compiles but every read returns
   CodeUnsupported (`internal/safeio/open_other.go`).
 
+### 021 — Issues-to-roadmap skill [status: planned]
+
+- **Description:** A seventh extension command, `speckit.spec-status.issues`,
+  that reconciles a project's GitHub issues with the roadmap in both
+  directions so the roadmap can be rebalanced against current work. The skill
+  (never the `spec` binary) reads issues through the GitHub MCP server's
+  `list_issues` when available, else `gh issue list`.
+  - **Link record:** an issue is linked to an item only when the item's notes
+    name it in the form `Issue #N`; the roadmap is the authoritative record.
+    A back-pointer on the issue (a comment, or a tracking issue's body line
+    "Tracked in roadmap item NNN") is optional, written only with approval,
+    and counts only as a suggestion until the roadmap records the link. A
+    title resemblance is at most a suggested match, confirmed by the owner.
+  - **Issues → roadmap:** reports issues no item links (outside the roadmap);
+    open issues whose item is recorded `verified`; items citing closed
+    issues; open issues whose item is `deferred` or `abandoned`; and issues
+    whose item is blocked (from `spec status`). Each gets one proposed
+    resolution: add an item and link the issue, link it to an existing item,
+    record it under an item's Scope (out) with a closing comment, close with
+    release evidence, revive or retire an item, or record a dependency.
+  - **Roadmap → issues:** active items with no linked issue, limited to the
+    statuses the owner chooses (for example `planned`, `in-progress`), may get
+    a tracking issue built from the entry, whose number is then recorded in
+    the item's notes. Opening an issue is outward-facing: one approval each.
+  - **Rebalancing:** order still comes from the roadmap's dependencies and
+    statuses. Issues add facts beside an item (linked open issues, labels,
+    age), never a priority score or date; any reordering is a proposed change
+    through `/speckit.roadmap.write`. On disagreement the roadmap stands until
+    the owner changes it; closing an issue never makes an item `implemented`
+    or `verified`.
+  - **Extensions:** when asked, recommends issue extensions: first-party
+    (`github`, `bug`) named as such, and community ones found with
+    `specify extension search` (the user's configured catalog), flagged as not
+    code-reviewed by Spec Kit maintainers.
+- **Outcome:** Every open issue is either linked to a roadmap item or
+  explicitly out of scope, every active item can be traced to its issue, and
+  the roadmap is brought back in line with current work one approved change
+  at a time; a reconciled issue is not reported again.
+- **Scope (in):** the command; the `Issue #N` reference form, documented for
+  roadmap notes; both directions, the reconciliation groups and their
+  resolutions; optional back-pointers and tracking issues with per-change
+  approval; extension recommendations with the trust warning; partner
+  detection from `.specify/extensions/.registry`; example projects using
+  recorded issue lists; install check for seven skills.
+- **Scope (out):** any network access or GitHub reading in the `spec` binary or
+  `pkg/status` (C-02); opening, closing, commenting on, editing or labeling
+  issues, or installing extensions, without per-change approval; creating
+  issues from tasks (the first-party `github` extension's `taskstoissues`, a
+  separate tool); issue trackers other than GitHub; priorities, estimates or
+  dates inferred from issues (no inferred quarters).
+- **Depends on:** 012, 013
+- **Governed by:** C-01, C-06
+- **Notes:** Owner choices of 2026-12-02 (D-2026-12-02-01). Targets a release
+  after 020 (v0.5.x or v0.6.0) with extension version to match. The official
+  `github` extension is independent: 021 neither requires it nor suggests its
+  `taskstoissues` step.
+
 ### Future
 
 ### 005 — Phase-two write-back [status: deferred]
@@ -1081,4 +1149,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 
 ---
 
-**Version**: 1.8.1 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-11-25
+**Version**: 1.9.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-02
