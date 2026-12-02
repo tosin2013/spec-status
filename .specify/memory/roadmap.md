@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.8.1 → 1.9.0
+Bump rationale: MINOR — one new planned spec and one decision.
+
+Changes this revision:
+  - 021 Issues-to-roadmap skill added, planned (D-2026-12-02-01; after 020)
+
+Specs affected: none yet
+Open questions added/resolved: none
+
+Previous revision (1.8.1, 2026-11-25):
 Version change: 1.8.0 → 1.8.1
 Bump rationale: PATCH — status transition.
 
@@ -1028,6 +1038,44 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   minor release. Today a Windows build compiles but every read returns
   CodeUnsupported (`internal/safeio/open_other.go`).
 
+### 021 — Issues-to-roadmap skill [status: planned]
+
+- **Description:** A seventh extension command, `speckit.spec-status.issues`,
+  that maps a project's open GitHub issues to the roadmap so the roadmap can be
+  rebalanced against current work. The skill (never the `spec` binary) reads
+  issues through the GitHub MCP server's `list_issues` when available, else
+  `gh issue list`, read-only, and matches them with the issue references the
+  roadmap records (for example "Issue #82" in an item's notes). It reports
+  four groups: issues no roadmap item covers; open issues whose item is
+  recorded `verified` (close candidates); items citing closed issues (stale
+  references); and issues whose item is blocked (from `spec status`). From
+  that it proposes rebalancing changes one at a time: add an item, link an
+  issue to an existing item, defer or abandon an item that no open work
+  supports, or record a dependency, all through `/speckit.roadmap.write`; or a
+  closing comment with release evidence. It recommends issue extensions when
+  asked: the first-party `github` and `bug` extensions, and community ones
+  found with `specify extension search` (the user's configured catalog),
+  flagged as not code-reviewed by Spec Kit maintainers.
+- **Outcome:** A project with many open issues sees which ones the roadmap
+  covers, which it misses and which are done, and brings the roadmap back in
+  line with current work, one approved change at a time.
+- **Scope (in):** the command; a documented issue-reference form for roadmap
+  notes; the four groups and rebalancing proposals; extension recommendations
+  with the trust warning; partner detection from `.specify/extensions/.registry`;
+  example projects using recorded issue lists; install check for seven skills.
+- **Scope (out):** any network access or GitHub reading in the `spec` binary or
+  `pkg/status` (C-02); closing, editing or labeling issues, or installing
+  extensions, without per-change approval; creating issues from tasks (the
+  first-party `github` extension's `taskstoissues`, a separate tool); issue
+  trackers other than GitHub; priorities, estimates or dates inferred from
+  issues (no inferred quarters).
+- **Depends on:** 012, 013
+- **Governed by:** C-01, C-06
+- **Notes:** Owner choice of 2026-12-02 (D-2026-12-02-01). Targets a release
+  after 020 (v0.5.x or v0.6.0) with extension version to match. The official
+  `github` extension is independent: 021 neither requires it nor suggests its
+  `taskstoissues` step.
+
 ### Future
 
 ### 005 — Phase-two write-back [status: deferred]
@@ -1081,4 +1129,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 
 ---
 
-**Version**: 1.8.1 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-11-25
+**Version**: 1.9.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-02
