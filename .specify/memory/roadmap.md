@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.9.1 → 1.9.2
+Bump rationale: PATCH — status transition and wording clarifications.
+
+Changes this revision:
+  - 021 status: planned → implemented (feature 016; spec PR #92,
+    implementation PR #93, merged 2026-12-02; owner approval 2026-12-02);
+    Spec dir added; the "items citing closed issues" group clarified;
+    notes record the issue sources, the bare `#N` rule, Scope (out) records
+    (debrief F1) and opt-in `track` (F5). Not verified: v0.6.0 tagged,
+    release not yet published.
+
+Specs affected: 016-issues-roadmap-skill
+Open questions added/resolved: none
+
+Previous revision (1.9.1, 2026-12-02):
 Version change: 1.9.0 → 1.9.1
 Bump rationale: PATCH — status transition.
 
@@ -1070,7 +1085,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   URL with six skills). No Windows machine was used outside CI; the native
   evidence is the CI legs and smoke jobs.
 
-### 021 — Issues-to-roadmap skill [status: planned]
+### 021 — Issues-to-roadmap skill [status: implemented]
 
 - **Description:** A seventh extension command, `speckit.spec-status.issues`,
   that reconciles a project's GitHub issues with the roadmap in both
@@ -1084,8 +1099,9 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
     and counts only as a suggestion until the roadmap records the link. A
     title resemblance is at most a suggested match, confirmed by the owner.
   - **Issues → roadmap:** reports issues no item links (outside the roadmap);
-    open issues whose item is recorded `verified`; items citing closed
-    issues; open issues whose item is `deferred` or `abandoned`; and issues
+    open issues whose item is recorded `verified`; ~~items citing closed
+    issues;~~ active items not recorded `verified` that cite a closed or
+    missing issue (clarified 2026-12-02, debrief F3); open issues whose item is `deferred` or `abandoned`; and issues
     whose item is blocked (from `spec status`). Each gets one proposed
     resolution: add an item and link the issue, link it to an existing item,
     record it under an item's Scope (out) with a closing comment, close with
@@ -1122,10 +1138,24 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   dates inferred from issues (no inferred quarters).
 - **Depends on:** 012, 013
 - **Governed by:** C-01, C-06
+- **Spec dir:** specs/016-issues-roadmap-skill
 - **Notes:** Owner choices of 2026-12-02 (D-2026-12-02-01). Targets a release
   after 020 (v0.5.x or v0.6.0) with extension version to match. The official
   `github` extension is independent: 021 neither requires it nor suggests its
   `taskstoissues` step.
+  Implemented on 2026-12-02 as feature 016 (spec PR #92, implementation PR
+  #93): seventh extension command `speckit.spec-status.issues`, extension
+  0.6.0. Issue sources: the GitHub MCP server, else `gh`, or a recorded list
+  (`from <file>`, which never contacts GitHub). A bare `#N` is ignored
+  (roadmaps use it for pull requests); `issue #N` in another case is only a
+  possible link. `Issue #N` under an item's Scope (out) is an out-of-scope
+  record, not a link, so a ruled-out issue is not reported again (debrief F1,
+  `specs/016-issues-roadmap-skill/roadmap-reviews/debrief-20261202-211943.md`,
+  fixed in #93). The no-issue direction is opt-in with `track <statuses>`
+  (default none; debrief F5). No change to `spec` or `pkg/status`: all
+  fixture output byte-identical. v0.6.0 tagged; release run 46975380937
+  passed. Not verified until v0.6.0 is published and its post-release checks
+  pass.
 
 ### Future
 
@@ -1180,4 +1210,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 
 ---
 
-**Version**: 1.9.1 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-02
+**Version**: 1.9.2 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-02
