@@ -90,6 +90,17 @@ jobs:
           CGO_ENABLED: '0'
         run: go test ./...
 
+      # Feature 015: name each Windows safety test in the log, so a skip
+      # cannot pass for a run.
+      - name: Windows safety tests (verbose evidence)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          go test ./internal/safeio ./internal/status -count=1 -v -run 'Windows|Junction|Hazard|ShortName|ReportPathsUseSlashes' | tee windows-safety.log
+          if grep -E -- '--- SKIP' windows-safety.log; then echo "::error::a Windows safety test was skipped"; exit 1; fi
+
       - name: govulncheck
         shell: bash
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

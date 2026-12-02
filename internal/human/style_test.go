@@ -4,6 +4,7 @@ import (
 	"github.com/rivo/uniseg"
 	"github.com/tosin2013/spec-status/internal/status"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -148,6 +149,9 @@ func TestPanelHeadingFollowsBuildLabel(t *testing.T) {
 }
 
 func TestInventoryTextSanitizesAndStaysPlain(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows file names cannot contain control characters, so this folder name cannot exist there; roadmap-text sanitizing is tested on every platform")
+	}
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, ".specify", ".gitkeep"), "")
 	evil := "001-x\x1b[31mred\x1b]0;title\x07"

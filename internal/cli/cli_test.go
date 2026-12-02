@@ -156,6 +156,9 @@ func TestAdversarialTaskFIFO(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, ".specify", "memory", "roadmap.md"), "### 001 — A [status: planned]\n- Spec dir: specs/a\n")
 	mustWrite(t, filepath.Join(dir, "specs", "a", "tasks.md"), "- [x] Wait [pipe](pipe)\n")
 	if err := syscallMkfifo(filepath.Join(dir, "specs", "a", "pipe")); err != nil {
+		if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+			t.Skip("named pipes are not files on " + runtime.GOOS + "; reparse points are covered by the Windows safeio tests")
+		}
 		t.Fatal(err)
 	}
 	done := make(chan int, 1)
