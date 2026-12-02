@@ -21,6 +21,8 @@ import (
 
 var (
 	linksLineRE  = regexp.MustCompile(`(?m)^- Links:\s*(.+)$`)
+	outLineRE    = regexp.MustCompile(`(?m)^- Out of scope:\s*(.+)$`)
+	scopeOutRE   = regexp.MustCompile(`^- (\*\*)?Scope \(out\)`)
 	groupsLineRE = regexp.MustCompile(`(?m)^- Groups:\s*(.+)$`)
 	issueRefRE   = regexp.MustCompile(`\bIssue #(\d+)\b`)
 	hashNumRE    = regexp.MustCompile(`#(\d+)\b`)
@@ -55,8 +57,16 @@ func TestIssueFixturesLinksAndRecordedList(t *testing.T) {
 			if rep.Outcome != "report" {
 				t.Fatalf("outcome %s", rep.Outcome)
 			}
-			if got, want := roadmapLinks(t, abs, rep), parseLinks(lm[1]); got != want {
-				t.Errorf("Issue #N links in the roadmap:\n got  %s\n want %s", got, want)
+			links, outs := roadmapLinks(t, abs, rep)
+			if want := parseLinks(lm[1]); links != want {
+				t.Errorf("Issue #N links in the roadmap:\n got  %s\n want %s", links, want)
+			}
+			wantOut := ""
+			if om := outLineRE.FindStringSubmatch(text); om != nil {
+				wantOut = parseLinks(om[1])
+			}
+			if outs != wantOut {
+				t.Errorf("Issue #N out-of-scope records in the roadmap:\n got  %s\n want %s", outs, wantOut)
 			}
 
 			raw, err := os.ReadFile(filepath.Join(dir, "issues.json"))
@@ -100,15 +110,17 @@ func TestIssueFixturesLinksAndRecordedList(t *testing.T) {
 }
 
 // roadmapLinks returns "ID #a, #b; ID #c" for items whose entry (from the
-// item heading to the next item heading or ##/### heading) names issues.
-func roadmapLinks(t *testing.T, root string, rep status.Report) string {
+// item heading to the next item heading or ##/### heading) names issues: first
+// the links, then the out-of-scope records (`Issue #N` inside the entry's
+// Scope (out) bullet, including its indented continuation lines).
+func roadmapLinks(t *testing.T, root string, rep status.Report) (string, string) {
 	t.Helper()
 	cache := map[string][]string{}
 	starts := map[string][]int{}
 	for _, it := range rep.Items {
 		starts[it.Path] = append(starts[it.Path], it.Line)
 	}
-	var parts []string
+	var parts, outParts []string
 	for _, it := range rep.Items {
 		lines, ok := cache[it.Path]
 		if !ok {
@@ -125,20 +137,31 @@ func roadmapLinks(t *testing.T, root string, rep status.Report) string {
 				end = s - 1
 			}
 		}
-		var nums []string
+		var nums, outs []string
+		inOut := false
 		for i := it.Line; i < end; i++ { // lines[i] is line i+1; skip the heading itself
 			if headingRE.MatchString(lines[i]) {
 				break
 			}
+			if strings.HasPrefix(lines[i], "- ") {
+				inOut = scopeOutRE.MatchString(lines[i])
+			}
 			for _, m := range issueRefRE.FindAllStringSubmatch(lines[i], -1) {
-				nums = append(nums, "#"+m[1])
+				if inOut {
+					outs = append(outs, "#"+m[1])
+				} else {
+					nums = append(nums, "#"+m[1])
+				}
 			}
 		}
 		if len(nums) > 0 {
 			parts = append(parts, it.ID+" "+strings.Join(nums, ", "))
 		}
+		if len(outs) > 0 {
+			outParts = append(outParts, it.ID+" "+strings.Join(outs, ", "))
+		}
 	}
-	return strings.Join(parts, "; ")
+	return strings.Join(parts, "; "), strings.Join(outParts, "; ")
 }
 
 func parseLinks(s string) string {

@@ -25,6 +25,12 @@ The skill keeps no data of its own. These are the things it reads and the shapes
   - unresolved when the number is not in the repository's issues, or the reference names another repository;
   - "possible link", not a link, when the form is `issue #N` or `issues #N` in another case; a bare `#N` is ignored (pull requests use it).
 
+## Out-of-scope record
+
+- An `Issue #N` inside an item's Scope (out) field (R3).
+- Fields: item ID, issue number, `path:line`.
+- Not a link: the open issue is counted as recorded out of scope and placed in no group; a closed one is not read and never makes the item cite a closed issue.
+
 ## Suggestion
 
 - A back-pointer (`Tracked in roadmap item NNN`), title resemblance, or possible link.

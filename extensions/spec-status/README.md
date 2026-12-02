@@ -102,6 +102,7 @@ The roadmap is the record of which issue belongs to which item. Name an issue in
 
 - Only `Issue #N` (capital I) counts. A lowercase `issue #N` is shown as a possible link that the skill offers to rewrite. A bare `#N` is ignored, because roadmaps use it for pull requests (`PR #85`).
 - An item may name several issues, and an issue may be named by several items.
+- To rule an issue out, name it in an item's Scope (out), for example `- **Scope (out):** SMS alerts (Issue #15).` That is not a link: the issue is counted as out of scope and not reported again, even after it is closed.
 - A line `Tracked in roadmap item NNN` on an issue is a back-pointer. It helps people find the item, but it is only a suggestion until the roadmap names the issue. The issues skill can add it as a comment, with your approval.
 - `spec status` reads these notes as plain text; they change nothing in its report.
 

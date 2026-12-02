@@ -55,6 +55,8 @@
 - Description: Notifications feature.
 - Outcome: Notifications works.
 - Scope: Notifications.
+- Scope (out): Bulk email (Issue #14) and SMS alerts
+  (Issue #15).
 - Spec dir: specs/009-notifications
 - Notes: Issue #9.
 

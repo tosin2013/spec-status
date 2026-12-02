@@ -162,5 +162,28 @@
     "body": "Answered.",
     "isPullRequest": false,
     "stateReason": "COMPLETED"
+  },
+  {
+    "number": 14,
+    "title": "Send notifications by bulk email",
+    "state": "OPEN",
+    "url": "https://github.com/example/project/issues/14",
+    "body": "Could we email everyone at once?",
+    "labels": [],
+    "createdAt": "2026-10-01T00:00:00Z",
+    "updatedAt": "2026-11-20T00:00:00Z",
+    "isPullRequest": false
+  },
+  {
+    "number": 15,
+    "title": "SMS alerts",
+    "state": "CLOSED",
+    "url": "https://github.com/example/project/issues/15",
+    "body": "Text message alerts.",
+    "stateReason": "NOT_PLANNED",
+    "labels": [],
+    "createdAt": "2026-10-01T00:00:00Z",
+    "updatedAt": "2026-11-20T00:00:00Z",
+    "isPullRequest": false
   }
 ]

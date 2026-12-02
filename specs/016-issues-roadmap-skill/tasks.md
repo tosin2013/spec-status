@@ -258,3 +258,8 @@ US5:      T019 (manifest) ‖ T020 (extension README) ‖ T021 (install check) �
 
   This run changed the design: bare `#N` in this roadmap always means a pull request (`spec PR #84`, `PRs #54 and #55`), so treating it as a possible link would have flooded the report. Possible links are now only `issue #N` and `issues #N` in a case other than `Issue #N`, and a bare `#N` is ignored (research R3, data-model, command, extension guide).
 - **T027:** all 252 baseline output files are byte-identical. The 6 new files are the new example project's. No Go file outside tests changed.
+- **Debrief fix (F1, `roadmap-reviews/debrief-20261202-211943.md`):** an `Issue #N` in an item's Scope (out) field is now an out-of-scope record, not a link. Such an open issue is counted as recorded out of scope and placed in no group. A closed one is not read and never makes the item cite a closed issue.
+  - Changed: command steps 3, 5 and 6; research R3/R4; the data model; the extension guide.
+  - Example project: item 009 gains `Scope (out)` with #14 (open) and #15 (closed, not planned), and `EXPECTED.md` gains an "Out of scope" line. `issues_fixture_test.go` checks the records apart from the links.
+  - A second walkthrough (fresh agent, not shown `EXPECTED.md`) matched: #14 counted as out of scope, #15 not read, 009 not flagged, the other groups and the first proposal unchanged, `git status` empty.
+
