@@ -216,8 +216,8 @@ Releases are published on [GitHub Releases](https://github.com/tosin2013/spec-st
 | macOS, Apple silicon (darwin/arm64) | `spec_<version>_darwin_arm64.tar.gz` | v0.1.2 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/43160883770/job/130992118760)) |
 | Linux, arm64 (linux/arm64) | `spec_<version>_linux_arm64.tar.gz` | v0.4.1 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/45421265401/job/138542914868)) |
 | macOS, Intel (darwin/amd64) | `spec_<version>_darwin_amd64.tar.gz` | v0.4.1 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/45421265401/job/138542914828)) |
-| Windows, x64 (windows/amd64) | `spec_<version>_windows_amd64.zip` (`spec.exe`) | v0.5.0 |
-| Windows, Arm (windows/arm64) | `spec_<version>_windows_arm64.zip` (`spec.exe`) | v0.5.0 |
+| Windows, x64 (windows/amd64) | `spec_<version>_windows_amd64.zip` (`spec.exe`) | v0.5.0 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/46913970726/job/143579127718)) |
+| Windows, Arm (windows/arm64) | `spec_<version>_windows_arm64.zip` (`spec.exe`) | v0.5.0 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/46913970726/job/143579127785)) |
 
 The first release is `v0.1.2`. Version `v0.1.0` was published directly rather than through the release workflow, with untested archives that included unsupported platforms. It was withdrawn and should not be used (decision D-2026-11-12-02). The `v0.1.1` tag was built by the workflow but never published, because the agent prompt and the `v0.1.0` retraction landed right after it (D-2026-11-12-03).
 

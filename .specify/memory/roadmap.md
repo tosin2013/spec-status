@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.9.0 → 1.9.1
+Bump rationale: PATCH — status transition.
+
+Changes this revision:
+  - 020 status: planned → verified (feature 015; spec PR #89,
+    implementation PR #90; v0.5.0 published 2026-12-02, release run
+    46913970726; post-release checks; owner approval 2026-12-02);
+    Spec dir added. 021, sequenced after 020, is no longer waiting on it.
+
+Specs affected: 015-windows-support
+Open questions added/resolved: none
+
+Previous revision (1.9.0, 2026-12-02):
 Version change: 1.8.1 → 1.9.0
 Bump rationale: MINOR — one new planned spec and one decision.
 
@@ -1019,7 +1032,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   binary was not run on the development Mac (no Rosetta); its native evidence
   is the `macos-15-intel` CI leg and smoke job. Issue #82 closed.
 
-### 020 — Windows support (amd64, arm64) [status: planned]
+### 020 — Windows support (amd64, arm64) [status: verified]
 
 - **Description:** `spec` and `pkg/status` on Windows: a Windows implementation
   of the root-confined, no-follow reads in `internal/safeio` (reparse points and
@@ -1035,9 +1048,27 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 - **Scope (out):** a Windows installer or package manager (006); signing.
 - **Depends on:** 001, 019
 - **Governed by:** C-02, C-03, C-06
+- **Spec dir:** specs/015-windows-support
 - **Notes:** Owner choice of 2026-11-24 (D-2026-11-24-01). Targets v0.5.0, a
-  minor release. Today a Windows build compiles but every read returns
-  CodeUnsupported (`internal/safeio/open_other.go`).
+  minor release. ~~Today a Windows build compiles but every read returns
+  CodeUnsupported (`internal/safeio/open_other.go`).~~ (Resolved by feature
+  015.)
+  Implemented on 2026-12-02 as feature 015 (spec PR #89, implementation PR
+  #90): `internal/safeio/open_windows.go` refuses every reparse point, uses
+  volume serial and file index as identity, and holds the parent handle chain
+  without delete sharing during a read; Windows path hazards (`:`, reserved
+  device names, trailing dot or space, 8.3 short names) are refused on every
+  platform, a pre-1.0 behavior change; Windows CI legs on `windows-latest` and
+  `windows-11-arm`; `.zip` archives with `spec.exe`. Linux and macOS output is
+  byte-identical to v0.4.1 on all 43 fixture roots.
+  Verified on 2026-12-02 with owner approval: v0.5.0 published 2026-12-02
+  (release run 46913970726) with six passing archive smoke jobs; the Windows
+  jobs (143579127718, 143579127785) showed `target: windows/amd64` and
+  `target: windows/arm64`, release build at the tagged commit. Post-release
+  checks passed (latest lookup 0.5.0, README install release build,
+  `go install @latest` v0.5.0 module build, extension 0.5.0 from the release
+  URL with six skills). No Windows machine was used outside CI; the native
+  evidence is the CI legs and smoke jobs.
 
 ### 021 — Issues-to-roadmap skill [status: planned]
 
@@ -1149,4 +1180,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 
 ---
 
-**Version**: 1.9.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-02
+**Version**: 1.9.1 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-02
