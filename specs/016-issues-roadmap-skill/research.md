@@ -27,10 +27,12 @@
 
 - **Decision:**
   - **Where an item's entry is:** `spec status --json` gives each item's `source.path` and `source.line`. The entry runs from that line to the line before the next item heading in document order, or to the next `##` or `###` heading, whichever comes first. Reading the roadmap file is allowed: the output names it (rules.md item 1).
-  - **What counts as a link:** the literal `Issue #N` (capital I, `#`, digits, word boundary) anywhere in the entry. Several links per item and several items per issue are allowed.
+  - **What counts as a link:** the literal `Issue #N` (capital I, `#`, digits, word boundary) anywhere in the entry except its Scope (out) field. Several links per item and several items per issue are allowed.
+  - **Out-of-scope records:** an `Issue #N` inside the entry's Scope (out) field (through its indented continuation lines) records that the issue is deliberately not the item's work. It is not a link. Added after the post-implementation debrief (F1, `roadmap-reviews/debrief-20261202-211943.md`): counting it as a link brought a ruled-out issue back on every run, for example as "cites a closed issue" once it was closed as not planned.
   - **What is reported but not followed:**
     - `owner/repo#N`, and `Issue #N` lines that name another repository: reported as unresolved links;
-    - lowercase `issue #N`, and bare `#N`: reported as possible links the owner may want to rewrite in the `Issue #N` form.
+    - `issue #N` or `issues #N` in any other case (for example lowercase): reported as possible links the owner may want to rewrite in the `Issue #N` form.
+    - A bare `#N` is ignored. Changed during implementation (T028): this repository's roadmap uses bare `#N` only for pull requests (`spec PR #84`, `PRs #54 and #55`), so treating it as a possible link flooded the report with pull request numbers.
 - **Rationale:** D-2026-12-02-01 (1a) makes the roadmap authoritative and fixes the form. One strict form keeps links unambiguous and greppable. The roadmap already uses it (item 019: "Issue #82.").
 - **Alternatives considered:**
   - a new `Issues:` field: rejected, because it changes the roadmap grammar and the `spec` parser (FR-013);
@@ -44,7 +46,8 @@
 
   | # | Group | Rule |
   |---|---|---|
-  | 1 | outside the roadmap | no item names it |
+  | 0 | recorded out of scope | no item links it, and some item's Scope (out) records it: counted, not listed |
+  | 1 | outside the roadmap | no item links it or records it out of scope |
   | 2 | done but open | every item naming it is recorded `verified` |
   | 3 | open on a parked or historical item | every item naming it is `deferred`, `abandoned` or superseded (the successor is shown for superseded items) |
   | 4 | waiting on a blocker | some active item naming it has a dependency whose state is not `satisfied` |
@@ -54,7 +57,7 @@
 
   | # | Group | Rule |
   |---|---|---|
-  | 5 | cites a closed or missing issue | the item is not recorded `verified`, and some issue it names is closed, does not exist, or is unresolved (R3) |
+  | 5 | cites a closed or missing issue | the item is not recorded `verified`, and some issue it links (not an out-of-scope record) is closed, does not exist, or is unresolved (R3) |
   | 6 | no issue | the item names no issue, and its status is one the user chose for tracking issues (none by default) |
 
   A verified item citing a closed issue is normal and is not reported.

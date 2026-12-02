@@ -10,6 +10,8 @@ import (
 
 // FR-001, FR-003, FR-016, contracts/extension-manifest.md.
 
+// The name is historical: the manifest now declares the seven commands in
+// extensionCommands (close-gap since feature 010, issues since feature 016).
 func TestManifestDeclaresExactlyTheFiveCommands(t *testing.T) {
 	cmds := manifestCommands(t, extPath("extension.yml"))
 	got := map[string]bool{}
