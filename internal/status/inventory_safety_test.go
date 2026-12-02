@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -47,12 +46,8 @@ func TestInventorySymlinksAreNotFollowed(t *testing.T) {
 	outside := t.TempDir()
 	writeFile(t, filepath.Join(outside, "tasks.md"), "- [x] T001 outside\n")
 	writeFile(t, filepath.Join(dir, "specs", "001-real", "spec.md"), "# Real\n")
-	if err := os.Symlink(outside, filepath.Join(dir, "specs", "002-linked")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(filepath.Join(outside, "tasks.md"), filepath.Join(dir, "specs", "001-real", "tasks.md")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, outside, filepath.Join(dir, "specs", "002-linked"))
+	symlinkOrSkip(t, filepath.Join(outside, "tasks.md"), filepath.Join(dir, "specs", "001-real", "tasks.md"))
 	var read []string
 	inventoryAfterRead = func(p string) { read = append(read, p) }
 	defer func() { inventoryAfterRead = nil }()
@@ -78,9 +73,7 @@ func TestInventorySymlinksAreNotFollowed(t *testing.T) {
 func TestInventoryFIFOTasksDoesNotBlock(t *testing.T) {
 	dir := invProject(t)
 	writeFile(t, filepath.Join(dir, "specs", "001-a", "spec.md"), "# A\n")
-	if err := syscall.Mkfifo(filepath.Join(dir, "specs", "001-a", "tasks.md"), 0o644); err != nil {
-		t.Skip("mkfifo unavailable")
-	}
+	mkfifoOrSkip(t, filepath.Join(dir, "specs", "001-a", "tasks.md"))
 	done := make(chan InventoryReport, 1)
 	go func() { done <- EvaluateInventory(InventoryOption{Root: dir}) }()
 	select {
@@ -101,9 +94,7 @@ func TestInventorySensitiveNamesAreNotOpened(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "specs", "002-client-secret"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Mkfifo(filepath.Join(dir, "specs", "003-credentials"), 0o644); err != nil {
-		t.Skip("mkfifo unavailable")
-	}
+	mkfifoOrSkip(t, filepath.Join(dir, "specs", "003-credentials"))
 	rep := EvaluateInventory(InventoryOption{Root: dir})
 	for _, name := range []string{"002-client-secret", "003-credentials"} {
 		f := folderNamed(t, rep, name)
@@ -120,9 +111,7 @@ func TestInventoryUnusableSpecsDirectory(t *testing.T) {
 		case "symlink":
 			real := t.TempDir()
 			writeFile(t, filepath.Join(real, "001-a", "spec.md"), "# A\n")
-			if err := os.Symlink(real, filepath.Join(dir, "specs")); err != nil {
-				t.Fatal(err)
-			}
+			symlinkOrSkip(t, real, filepath.Join(dir, "specs"))
 		case "file":
 			writeFile(t, filepath.Join(dir, "specs"), "not a directory\n")
 		}

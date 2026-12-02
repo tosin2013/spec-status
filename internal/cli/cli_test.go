@@ -139,9 +139,7 @@ func TestSymlinkRoadmapDoesNotLeak(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, ".specify", "memory"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(secretPath, filepath.Join(root, ".specify", "memory", "roadmap.md")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, secretPath, filepath.Join(root, ".specify", "memory", "roadmap.md"))
 	var out, errb bytes.Buffer
 	code := Run([]string{"status", "--root", root}, root, &out, &errb)
 	combined := out.String() + errb.String()

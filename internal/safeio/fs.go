@@ -106,12 +106,20 @@ func New(root string) (*FS, error) {
 	if err != nil || !info.IsDir() {
 		return nil, errCode(CodeUnavailable)
 	}
+	if info, err = withIdentity(info, canon); err != nil {
+		return nil, errCode(CodeUnavailable)
+	}
 	dev, ok := deviceOf(info)
 	if !ok {
 		return nil, errCode(CodeUnsupported)
 	}
 	return &FS{root: canon, dev: dev}, nil
 }
+
+// IsLink reports whether fi describes a link-like entry that a confined
+// read refuses: a symbolic link, or on Windows any reparse point
+// (junctions included). Root discovery uses it for the .specify check.
+func IsLink(fi os.FileInfo) bool { return isLink(fi) }
 
 // Root is the canonical absolute root. It is for confinement checks, not for reports.
 func (f *FS) Root() string { return f.root }
@@ -136,7 +144,10 @@ func (f *FS) Relativize(path string) (string, error) {
 	return NormalizeRel(filepath.ToSlash(path))
 }
 
-// NormalizeRel rejects traversal, including ".." that would re-enter the root.
+// NormalizeRel rejects traversal, including ".." that would re-enter the root,
+// and, on every platform (feature 015, FR-003, owner choice of 2026-11-24, so
+// one project gives one report everywhere), components that Windows would
+// resolve to something other than the name: see windowsHazard.
 func NormalizeRel(rel string) (string, error) {
 	if rel == "" || rel == "." {
 		return "", errCode(CodeUnsafe)
@@ -154,7 +165,7 @@ func NormalizeRel(rel string) (string, error) {
 		if p == "" || p == "." {
 			continue
 		}
-		if p == ".." {
+		if p == ".." || windowsHazard(p) {
 			return "", errCode(CodeUnsafe)
 		}
 		out = append(out, p)
@@ -167,6 +178,45 @@ func NormalizeRel(rel string) (string, error) {
 		return "", errCode(CodeLimit)
 	}
 	return clean, nil
+}
+
+// windowsHazard reports a path component that Windows would not open as
+// the name says:
+//   - any ':' (an alternate data stream, or a drive letter);
+//   - a trailing '.' or space, which Windows strips;
+//   - a reserved device name (CON, PRN, AUX, NUL, COM0-COM9, LPT0-LPT9, and
+//     COM/LPT followed by a superscript 1, 2 or 3), in any case, with or
+//     without an extension;
+//   - an 8.3 short-name alias: '~' followed by a digit in the name part, so
+//     an alias such as SECRET~1.JSO cannot get a sensitive file past the
+//     name filter.
+func windowsHazard(part string) bool {
+	if strings.ContainsRune(part, ':') || strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
+		return true
+	}
+	name := part
+	if i := strings.IndexByte(name, '.'); i >= 0 {
+		name = name[:i]
+	}
+	for i := 0; i+1 < len(name); i++ {
+		if name[i] == '~' && name[i+1] >= '0' && name[i+1] <= '9' {
+			return true
+		}
+	}
+	switch base := strings.ToUpper(strings.TrimRight(name, " ")); base {
+	case "CON", "PRN", "AUX", "NUL":
+		return true
+	default:
+		for _, dev := range []string{"COM", "LPT"} {
+			if rest, ok := strings.CutPrefix(base, dev); ok {
+				switch rest {
+				case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "¹", "²", "³":
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // Sensitive reports whether a normalized relative path matches the
@@ -214,14 +264,14 @@ func (f *FS) StatRel(rel string) (Entry, error) {
 	if err != nil {
 		return Entry{}, err
 	}
-	info, err := os.Lstat(full)
+	info, err := lstat(full)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return Entry{}, nil
 		}
 		return Entry{}, errCode(CodeUnavailable)
 	}
-	if info.Mode()&os.ModeSymlink != 0 {
+	if isLink(info) {
 		return Entry{}, errCode(CodeUnsafe)
 	}
 	if dev, ok := deviceOf(info); ok && dev != f.dev {
@@ -236,14 +286,14 @@ func (f *FS) ReadRel(rel string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	before, err := os.Lstat(full)
+	before, err := lstat(full)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, errCode(CodeNotFound)
 		}
 		return nil, errCode(CodeUnavailable)
 	}
-	if before.Mode()&os.ModeSymlink != 0 || !before.Mode().IsRegular() {
+	if isLink(before) || !before.Mode().IsRegular() {
 		return nil, errCode(CodeUnsafe)
 	}
 	if before.Size() > MaxFileBytes {
@@ -252,12 +302,13 @@ func (f *FS) ReadRel(rel string) ([]byte, error) {
 	if f.files+1 > MaxFiles || f.bytes+before.Size() > MaxTotalBytes {
 		return nil, errCode(CodeLimit)
 	}
-	file, err := openNoFollow(full)
+	file, release, err := openNoFollow(f.root, full)
 	if err != nil {
 		return nil, err
 	}
+	defer release()
 	defer file.Close()
-	opened, err := file.Stat()
+	opened, err := fstat(file)
 	if err != nil {
 		return nil, errCode(CodeUnavailable)
 	}
@@ -287,7 +338,7 @@ func (f *FS) ReadRel(rel string) ([]byte, error) {
 	if f.afterRead != nil {
 		f.afterRead(full)
 	}
-	after, err := os.Lstat(full)
+	after, err := lstat(full)
 	if err != nil || !sameIdentity(before, after) || !sameIdentity(before, opened) {
 		return nil, errCode(CodeChanged)
 	}
@@ -307,25 +358,26 @@ func (f *FS) ListDir(rel string) ([]DirEntry, error) {
 		return nil, err
 	}
 	clean, _ := NormalizeRel(rel)
-	before, err := os.Lstat(full)
+	before, err := lstat(full)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, errCode(CodeNotFound)
 		}
 		return nil, errCode(CodeUnavailable)
 	}
-	if before.Mode()&os.ModeSymlink != 0 || !before.IsDir() {
+	if isLink(before) || !before.IsDir() {
 		return nil, errCode(CodeUnsafe)
 	}
 	if dev, ok := deviceOf(before); !ok || dev != f.dev {
 		return nil, errCode(CodeUnsafe)
 	}
-	dir, err := openDirNoFollow(full)
+	dir, release, err := openDirNoFollow(f.root, full)
 	if err != nil {
 		return nil, err
 	}
+	defer release()
 	defer dir.Close()
-	opened, err := dir.Stat()
+	opened, err := fstat(dir)
 	if err != nil || !opened.IsDir() || fileID(opened) != fileID(before) {
 		return nil, errCode(CodeChanged)
 	}
@@ -346,7 +398,7 @@ func (f *FS) ListDir(rel string) ([]DirEntry, error) {
 			out = append(out, DirEntry{Name: name, Kind: KindSensitive})
 			continue
 		}
-		info, err := os.Lstat(filepath.Join(full, name))
+		info, err := lstat(filepath.Join(full, name))
 		if err != nil {
 			if os.IsNotExist(err) {
 				return nil, errCode(CodeChanged)
@@ -355,7 +407,7 @@ func (f *FS) ListDir(rel string) ([]DirEntry, error) {
 		}
 		e := DirEntry{Name: name, ID: fileID(info)}
 		switch {
-		case info.Mode()&os.ModeSymlink != 0:
+		case isLink(info):
 			e.Kind = KindSymlink
 		case info.IsDir():
 			e.Kind = KindDir
@@ -374,7 +426,7 @@ func (f *FS) ListDir(rel string) ([]DirEntry, error) {
 	if f.afterRead != nil {
 		f.afterRead(full)
 	}
-	after, err := os.Lstat(full)
+	after, err := lstat(full)
 	if err != nil || !sameIdentity(before, after) || fileID(before) != fileID(after) {
 		return nil, errCode(CodeChanged)
 	}
@@ -393,13 +445,15 @@ func (f *FS) prepare(rel string) (string, error) {
 	if !within(f.root, full) {
 		return "", errCode(CodeUnsafe)
 	}
-	if err := rejectSymlinkParents(f.root, clean); err != nil {
+	if err := rejectLinkParents(f.root, clean); err != nil {
 		return "", err
 	}
 	return full, nil
 }
 
-func rejectSymlinkParents(root, rel string) error {
+// rejectLinkParents refuses a path with a link (on Windows, any reparse
+// point, including junctions) at any component.
+func rejectLinkParents(root, rel string) error {
 	cur := root
 	for _, part := range strings.Split(rel, "/") {
 		cur = filepath.Join(cur, part)
@@ -410,7 +464,7 @@ func rejectSymlinkParents(root, rel string) error {
 			}
 			return errCode(CodeUnavailable)
 		}
-		if info.Mode()&os.ModeSymlink != 0 {
+		if isLink(info) {
 			return errCode(CodeUnsafe)
 		}
 	}

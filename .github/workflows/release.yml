@@ -2,9 +2,10 @@
 # Contracts: contracts/release-workflow.md and contracts/release-assets.md.
 #
 # The owner pushes a tag vX.Y.Z or vX.Y.Z-rc.N on a commit of main. This
-# workflow verifies the tag, runs the same checks as CI, builds the two
-# supported archives once, smoke-tests each downloaded archive on its own
-# platform, and creates a DRAFT GitHub Release. It never publishes, never
+# workflow verifies the tag, runs the same checks as CI, builds every
+# supported archive once (tar.gz for Linux and macOS, zip for Windows),
+# smoke-tests each downloaded archive on its own native platform, and creates
+# a DRAFT GitHub Release. It never publishes, never
 # edits an existing release, and never pushes commits or tags. Only the
 # owner publishes (decision D-2026-11-11-06).
 name: release
@@ -95,20 +96,27 @@ jobs:
           go version
           echo "go_version=$(go version)" >> "$GITHUB_OUTPUT"
           mkdir -p dist
-          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
             os="${target%/*}"; arch="${target#*/}"
             name="spec_${VERSION}_${os}_${arch}"
+            exe="spec"; [ "$os" = windows ] && exe="spec.exe"
             mkdir -p "dist/$name"
             CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
               -ldflags "-s -w -X $M.Version=$VERSION -X $M.Commit=$GITHUB_SHA -X $M.Kind=release" \
-              -o "dist/$name/spec" ./cmd/spec
-            chmod 0755 "dist/$name/spec"
+              -o "dist/$name/$exe" ./cmd/spec
+            chmod 0755 "dist/$name/$exe"
             cp LICENSE README.md "dist/$name/"
-            tar -C dist -czf "dist/$name.tar.gz" "$name"
+            if [ "$os" = windows ]; then
+              # Feature 015: Windows archives are zip files with spec.exe.
+              (cd dist && zip -qrX "$name.zip" "$name")
+            else
+              tar -C dist -czf "dist/$name.tar.gz" "$name"
+            fi
             rm -rf "dist/$name"
           done
           (cd extensions && zip -qr "../dist/spec-status-extension_${VERSION}.zip" spec-status)
-          (cd dist && sha256sum spec_"${VERSION}"_*.tar.gz "spec-status-extension_${VERSION}.zip" | sort -k2 > "spec_${VERSION}_checksums.txt" && cat "spec_${VERSION}_checksums.txt")
+          (cd dist && sha256sum spec_"${VERSION}"_*.tar.gz spec_"${VERSION}"_*.zip "spec-status-extension_${VERSION}.zip" | sort -k2 > "spec_${VERSION}_checksums.txt" && cat "spec_${VERSION}_checksums.txt")
+          [ "$(wc -l < "dist/spec_${VERSION}_checksums.txt")" -eq 7 ] || { echo "::error::expected 7 checksum lines (6 archives and the extension)"; exit 1; }
           ls -l dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -124,8 +132,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One native runner per archive (feature 014, D-2026-11-24-01).
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+        # One native runner per archive (features 014 and 015, D-2026-11-24-01).
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,6 +145,7 @@ jobs:
           path: dist
 
       - name: Smoke-test this platform's archive
+        if: runner.os != 'Windows'
         shell: bash
         env:
           VERSION: ${{ needs.verify.outputs.version }}
@@ -180,6 +189,63 @@ jobs:
           [ "$text_exit" -le 1 ] || { echo "::error::status on the example roadmap was fatal"; exit 1; }
           [ "$fatal_exit" = 2 ] || { echo "::error::missing root did not exit 2"; exit 1; }
           python3 -c 'import json,sys; d=json.load(open("status.json")); assert d["schema_version"]=="1.0", d["schema_version"]; print("json ok")'
+
+      # Feature 015, research R7: the same checks in PowerShell, as a Windows
+      # user would run them (Get-FileHash, Expand-Archive).
+      - name: Smoke-test this platform's archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $machine = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+          switch ($machine) {
+            'X64'   { $arch = 'amd64' }
+            'Arm64' { $arch = 'arm64' }
+            default { Write-Output "::error::unexpected runner architecture $machine"; exit 1 }
+          }
+          $name = "spec_$($env:VERSION)_windows_$arch"
+          Set-Location dist
+          $zip = "$name.zip"
+          $line = Get-Content "spec_$($env:VERSION)_checksums.txt" | Where-Object { ($_ -split '\s+')[1] -eq $zip }
+          if (-not $line) { Write-Output "::error::no checksum line for $zip"; exit 1 }
+          $want = ($line -split '\s+')[0]
+          $got = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+          Write-Output "sha256 $zip want $want got $got"
+          if ($got -ne $want) { Write-Output "::error::checksum for $zip did not verify"; exit 1 }
+          Expand-Archive -Path $zip -DestinationPath out
+          $listing = (Get-ChildItem -Recurse -Name out | ForEach-Object { $_ -replace '\\', '/' } | Sort-Object) -join ' '
+          $wantList = "$name $name/LICENSE $name/README.md $name/spec.exe"
+          if ($listing -ne $wantList) { Write-Output "::error::archive contents: '$listing', want '$wantList'"; exit 1 }
+          $bin = (Resolve-Path "out/$name/spec.exe").Path
+          Set-Location $env:GITHUB_WORKSPACE
+
+          $v = & $bin version
+          $v | Write-Output
+          foreach ($want in @("spec $($env:VERSION)", "commit: $($env:GITHUB_SHA)", "target: windows/$arch", "label: release build")) {
+            if ($v -notcontains $want) { Write-Output "::error::spec version lacks '$want'"; exit 1 }
+          }
+
+          $h = (& $bin --help) -join "`n"
+          if (-not $h.Contains("This is release $($env:VERSION).")) { Write-Output "::error::help does not name release $($env:VERSION)"; exit 1 }
+          if ($h.Contains('development build')) { Write-Output "::error::help still says development build"; exit 1 }
+
+          & $bin status --color=never --root testdata/example-roadmap | Write-Output
+          $textExit = $LASTEXITCODE
+          $json = (& $bin status --json --root testdata/example-roadmap) -join "`n"
+          $jsonExit = $LASTEXITCODE
+          & $bin status --root (Join-Path $env:RUNNER_TEMP 'nonexistent-root') *> $null
+          $fatalExit = $LASTEXITCODE
+          Write-Output "exits: text=$textExit json=$jsonExit fatal=$fatalExit"
+          if ($textExit -ne $jsonExit) { Write-Output "::error::text and JSON exit codes differ"; exit 1 }
+          if ($textExit -gt 1) { Write-Output "::error::status on the example roadmap was fatal"; exit 1 }
+          if ($fatalExit -ne 2) { Write-Output "::error::missing root did not exit 2"; exit 1 }
+          $doc = $json | ConvertFrom-Json
+          if ($doc.schema_version -ne '1.0') { Write-Output "::error::schema_version is '$($doc.schema_version)'"; exit 1 }
+          if ($json.Contains('\\')) { Write-Output "::error::JSON report contains a backslash path"; exit 1 }
+          Write-Output "json ok"
+          exit 0
 
       - name: Smoke-test the extension archive
         if: matrix.os == 'ubuntu-latest'
@@ -229,13 +295,15 @@ jobs:
             echo "::error::a release for $TAG already exists"; exit 1
           fi
           jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --paginate --jq '.jobs[] | "\(.name)\t\(.html_url)"')"
-          # One row per archive: smoke job name and platform (feature 014).
-          # Every archive must have its own passing native smoke job.
+          # One row per archive: smoke job name and platform (features 014
+          # and 015). Every archive must have its own passing native smoke job.
           platforms=(
             "smoke (ubuntu-latest)|linux/amd64"
             "smoke (ubuntu-24.04-arm)|linux/arm64"
             "smoke (macos-latest)|darwin/arm64"
             "smoke (macos-15-intel)|darwin/amd64"
+            "smoke (windows-latest)|windows/amd64"
+            "smoke (windows-11-arm)|windows/arm64"
           )
           archive_lines=""
           assets=()
@@ -243,7 +311,8 @@ jobs:
             job="${row%|*}"; platform="${row#*|}"
             url="$(awk -F'\t' -v j="$job" '$1==j{print $2}' <<<"$jobs")"
             [ -n "$url" ] || { echo "::error::no smoke job '$job' for $platform; the release is not drafted"; exit 1; }
-            file="spec_${VERSION}_${platform%/*}_${platform#*/}.tar.gz"
+            ext="tar.gz"; [ "${platform%/*}" = windows ] && ext="zip"
+            file="spec_${VERSION}_${platform%/*}_${platform#*/}.$ext"
             [ -f "dist/$file" ] || { echo "::error::dist/$file is missing"; exit 1; }
             archive_lines+="  - \`$file\`: smoke-tested on $platform ($url)"$'\n'
             assets+=("dist/$file")

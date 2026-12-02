@@ -22,8 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every supported release platform (D-2026-11-24-01).
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+        # Every supported release platform (D-2026-11-24-01; Windows since feature 015).
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
         go: ['1.26.x', 'stable']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,6 +36,7 @@ jobs:
           check-latest: true
 
       - name: Assert platform
+        if: runner.os != 'Windows'
         shell: bash
         env:
           RUNNER_LABEL: ${{ matrix.os }}
@@ -55,20 +56,42 @@ jobs:
           [ "$got" = "$want" ] || { echo "::error::expected Go platform $want, got $got"; exit 1; }
           [ "$machine" = "$want_machine" ] || { echo "::error::expected machine $want_machine, got $machine"; exit 1; }
 
+      # Git Bash's uname can report x86_64 under emulation on Arm, so Windows
+      # asserts the machine through .NET (feature 015, data-model.md).
+      - name: Assert platform (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}
+        run: |
+          $got = ((go env GOOS GOARCH) -join ' ')
+          $machine = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+          switch ($env:RUNNER_LABEL) {
+            'windows-latest' { $want = 'windows amd64'; $wantMachine = 'X64' }
+            'windows-11-arm' { $want = 'windows arm64'; $wantMachine = 'Arm64' }
+            default          { $want = 'unknown';       $wantMachine = 'unknown' }
+          }
+          Write-Output "runner $($env:RUNNER_LABEL): go $got, machine $machine (want $want, $wantMachine); $(go version)"
+          if ($got -ne $want) { Write-Output "::error::expected Go platform $want, got $got"; exit 1 }
+          if ($machine -ne $wantMachine) { Write-Output "::error::expected machine $wantMachine, got $machine"; exit 1 }
+
       - name: Assert go.mod minimum is Go 1.26
         shell: bash
         run: |
           grep -E '^go 1\.26(\.|$)' go.mod || { echo "::error::go.mod minimum is not 1.26; update the CI matrix and record a decision (D-2026-11-11-04)"; exit 1; }
 
       - name: go vet
+        shell: bash
         run: go vet ./...
 
       - name: go test
+        shell: bash
         env:
           CGO_ENABLED: '0'
         run: go test ./...
 
       - name: govulncheck
+        shell: bash
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
   hygiene:
@@ -114,19 +137,15 @@ jobs:
           go build -o spec ./cmd/spec
           ./spec status --color=never --fail-on error
 
-      - name: build windows/amd64 (compile check only, not supported)
+      # Every supported platform is a native test leg above (features 014
+      # and 015); this only checks that test code still builds for the
+      # Windows targets from a Linux machine.
+      - name: vet windows/amd64 and windows/arm64 (cross-compile check)
         env:
           CGO_ENABLED: '0'
-          GOOS: windows
-          GOARCH: amd64
-        run: go build ./...
-
-      - name: build linux/arm64 (compile check only, not supported)
-        env:
-          CGO_ENABLED: '0'
-          GOOS: linux
-          GOARCH: arm64
-        run: go build ./...
+        run: |
+          GOOS=windows GOARCH=amd64 go vet ./...
+          GOOS=windows GOARCH=arm64 go vet ./...
 
   dependency-review:
     name: dependency-review

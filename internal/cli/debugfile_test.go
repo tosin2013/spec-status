@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -112,7 +113,11 @@ func TestGeneratedCompletionScriptDoesNotRunShellWrites(t *testing.T) {
 
 func builtSpec(t *testing.T) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "spec")
+	name := "spec"
+	if runtime.GOOS == "windows" {
+		name = "spec.exe" // Windows runs only files with an executable extension
+	}
+	bin := filepath.Join(t.TempDir(), name)
 	cmd := exec.Command("go", "build", "-o", bin, "./cmd/spec")
 	cmd.Dir = moduleRoot(t)
 	cmd.Env = envWith("CGO_ENABLED", "0")
