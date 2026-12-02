@@ -34,7 +34,7 @@ A file name does not prove the bytes match that template. A missing roadmap stop
 
 ## Quick start
 
-Install the latest release binary. You do not need Go, a git checkout, or root. The first line looks up the latest version on [Releases](https://github.com/tosin2013/spec-status/releases); to pin one instead, set it yourself (for example `V=0.2.0`). This block is Linux x86-64; Linux arm64 uses `linux_arm64`, and macOS uses `darwin_arm64` (Apple silicon) or `darwin_amd64` (Intel) with `shasum -a 256 -c`. See [Install](#install) for details.
+Install the latest release binary. You do not need Go, a git checkout, or root. The first line looks up the latest version on [Releases](https://github.com/tosin2013/spec-status/releases); to pin one instead, set it yourself (for example `V=0.2.0`). This block is Linux x86-64; Linux arm64 uses `linux_arm64`, and macOS uses `darwin_arm64` (Apple silicon) or `darwin_amd64` (Intel) with `shasum -a 256 -c`. Windows uses the PowerShell steps in [Install](#install), which also has the details.
 
 ```sh
 V=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/tosin2013/spec-status/releases/latest | sed 's#.*/tag/v##')   # latest release, without the v
@@ -216,8 +216,8 @@ Releases are published on [GitHub Releases](https://github.com/tosin2013/spec-st
 | macOS, Apple silicon (darwin/arm64) | `spec_<version>_darwin_arm64.tar.gz` | v0.1.2 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/43160883770/job/130992118760)) |
 | Linux, arm64 (linux/arm64) | `spec_<version>_linux_arm64.tar.gz` | v0.4.1 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/45421265401/job/138542914868)) |
 | macOS, Intel (darwin/amd64) | `spec_<version>_darwin_amd64.tar.gz` | v0.4.1 ([smoke test](https://github.com/tosin2013/spec-status/actions/runs/45421265401/job/138542914828)) |
-
-Windows is not provided yet; it is planned for v0.5.0 (roadmap item 020).
+| Windows, x64 (windows/amd64) | `spec_<version>_windows_amd64.zip` (`spec.exe`) | v0.5.0 |
+| Windows, Arm (windows/arm64) | `spec_<version>_windows_arm64.zip` (`spec.exe`) | v0.5.0 |
 
 The first release is `v0.1.2`. Version `v0.1.0` was published directly rather than through the release workflow, with untested archives that included unsupported platforms. It was withdrawn and should not be used (decision D-2026-11-12-02). The `v0.1.1` tag was built by the workflow but never published, because the agent prompt and the `v0.1.0` retraction landed right after it (D-2026-11-12-03).
 
@@ -236,11 +236,30 @@ mkdir -p ~/.local/bin && mv "spec_${V}_${OS_ARCH}/spec" ~/.local/bin/
 spec version                                                   # label: release build
 ```
 
-Make sure `~/.local/bin`, or whichever directory you chose, is on your `PATH`. The checksum shows the archive matches what the release workflow built. It does not prove who published it, and the binaries are not signed.
+On Windows, in PowerShell (no administrator rights needed). These are the same checks the release smoke test runs:
+
+```powershell
+$V = (Invoke-RestMethod https://api.github.com/repos/tosin2013/spec-status/releases/latest).tag_name.TrimStart('v')   # latest release, without the v
+if ($V -notmatch '^\d+\.\d+\.\d+$') { throw "Could not look up the latest version (got '$V'); set it yourself" }
+$Arch = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'amd64' }
+$Name = "spec_${V}_windows_$Arch"
+$Base = "https://github.com/tosin2013/spec-status/releases/download/v$V"
+Invoke-WebRequest "$Base/$Name.zip" -OutFile "$Name.zip"
+Invoke-WebRequest "$Base/spec_${V}_checksums.txt" -OutFile "spec_${V}_checksums.txt"
+$Want = ((Get-Content "spec_${V}_checksums.txt" | Where-Object { ($_ -split '\s+')[1] -eq "$Name.zip" }) -split '\s+')[0]
+if (-not $Want -or (Get-FileHash -Algorithm SHA256 "$Name.zip").Hash.ToLower() -ne $Want) { throw "checksum for $Name.zip did not verify; do not run it" }
+Expand-Archive "$Name.zip" -DestinationPath .
+New-Item -ItemType Directory -Force "$HOME\bin" | Out-Null
+Move-Item -Force "$Name\spec.exe" "$HOME\bin\"
+& "$HOME\bin\spec.exe" version                                 # label: release build
+```
+
+Make sure `~/.local/bin` (on Windows, `$HOME\bin`), or whichever directory you chose, is on your `PATH`. The checksum shows the archive matches what the release workflow built. It does not prove who published it, and the binaries are not signed.
 
 - **Upgrade or roll back:** repeat the same steps with another version. Published releases stay downloadable, and their files are never replaced; a fix ships as a new version.
 - **macOS:** the binaries are not signed or notarized. Files downloaded with `curl` run directly. If you download with a browser, macOS quarantines the file and blocks the first run. Clear it for that one file with `xattr -d com.apple.quarantine ~/.local/bin/spec`. Don't disable Gatekeeper.
-- **Other platforms** (for example Windows, linux/arm64 or Intel Macs) have no release archive. Building from source or using `go install` may work there, but it is untested and unsupported.
+- **Windows:** `spec.exe` is not signed, so SmartScreen may warn about a file downloaded with a browser; the checksum above is the integrity check. Automatic color is off on Windows; use `--color=always` to force it.
+- **Other platforms** (for example FreeBSD) have no release archive. Building from source or using `go install` may work there, but it is untested and unsupported.
 - **With Go 1.26 or newer:** `go install github.com/tosin2013/spec-status/cmd/spec@latest` (or a specific version, such as `@v0.2.0`). Your own toolchain builds this binary from the published module, so `spec version` reports `label: module build (built from the module version, not a release archive)` and `commit: unknown`.
 - **Compatibility before 1.0:** a minor version (0.x.0) may change command flags, exit codes or the JSON schema, and the release notes list every such change. Patch versions (0.x.y) don't break compatibility. The JSON schema has its own version, currently 1.0.
 
@@ -288,7 +307,7 @@ The short version:
 
 - `spec` reads a narrow, pinned format, not general Markdown. Anything it can't read reliably stops the report with an error or is listed in [docs/limits.md](docs/limits.md).
 - `verified` means the roadmap says so. It is not an independent review, and exit 0 does not mean the work is done.
-- Only linux/amd64 and darwin/arm64 (since v0.1.2) and linux/arm64 and darwin/amd64 (since v0.4.1) are supported, each after a native release smoke test. Windows is planned (roadmap item 020). Releases carry SHA-256 checksums and are not signed or notarized (decision D-2026-11-11-02).
+- Only linux/amd64 and darwin/arm64 (since v0.1.2), linux/arm64 and darwin/amd64 (since v0.4.1), and windows/amd64 and windows/arm64 (since v0.5.0) are supported, each after a native release smoke test. On every platform, path components containing `:`, reserved Windows device names (`CON`, `NUL`, `COM1` …), a trailing dot or space, or an 8.3 short name (`~` and a digit) are refused as unsafe (since v0.5.0). Releases carry SHA-256 checksums and are not signed or notarized (decision D-2026-11-11-02).
 - The sensitive-file filter and symlink checks are safeguards, not a guarantee that every secret or mount escape is caught.
 - Performance: on one Linux amd64 development machine, nine runs over a 100-item, 10,000-task fixture had a median of about 3.9 ms. That is not a performance promise.
 - The roadmap is recognized only by an item heading or the template's exact `## Planned Specs` line. A roadmap written in another layout stops with `SS_ROADMAP_UNRECOGNIZED`, even if a person would call it a roadmap.

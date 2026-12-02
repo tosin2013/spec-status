@@ -13,7 +13,7 @@
 go get github.com/tosin2013/spec-status/pkg/status@latest
 ```
 
-It needs Go 1.26 or newer, and it pulls in no third-party modules: the package imports only the standard library and this module.
+It needs Go 1.26 or newer, and it pulls in no third-party modules: the package imports only the standard library and this module. Its tests run on linux/amd64, linux/arm64, darwin/arm64, darwin/amd64, windows/amd64 and windows/arm64.
 
 ## Load a project
 
