@@ -170,5 +170,5 @@ Item 001 is recorded `implemented`, but 2 of its 3 tasks are unchecked. `SS_STAT
 - **Add it to CI.** `spec status --json --fail-on warning` fails the job on warnings such as a status recorded ahead of its tasks. See [usage](usage.md#in-ci).
 - **Get JSON for scripts.** `spec status --json` prints one document (schema 1.0); `spec inventory --json` has its own schema.
 - **Ask an AI agent to review the roadmap.** Paste the [agent prompt](agent-prompt.md) into your coding agent.
-- **Use the Spec Kit skills.** The [spec-status extension](../extensions/spec-status/README.md) adds six skills. Start with `/speckit.spec-status.review`. If few items are recorded verified, `/speckit.spec-status.close-gap` explains why and works through it one approved change at a time.
+- **Use the Spec Kit skills.** The [spec-status extension](../extensions/spec-status/README.md) adds seven skills. Start with `/speckit.spec-status.review`. If few items are recorded verified, `/speckit.spec-status.close-gap` explains why and works through it one approved change at a time. `/speckit.spec-status.issues` compares the project's GitHub issues with the roadmap and proposes one approved change at a time.
 - **Know the limits.** [Known limits](limits.md) lists inputs that are rejected on purpose.

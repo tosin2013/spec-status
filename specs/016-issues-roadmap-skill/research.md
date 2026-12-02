@@ -30,7 +30,8 @@
   - **What counts as a link:** the literal `Issue #N` (capital I, `#`, digits, word boundary) anywhere in the entry. Several links per item and several items per issue are allowed.
   - **What is reported but not followed:**
     - `owner/repo#N`, and `Issue #N` lines that name another repository: reported as unresolved links;
-    - lowercase `issue #N`, and bare `#N`: reported as possible links the owner may want to rewrite in the `Issue #N` form.
+    - `issue #N` or `issues #N` in any other case (for example lowercase): reported as possible links the owner may want to rewrite in the `Issue #N` form.
+    - A bare `#N` is ignored. Changed during implementation (T028): this repository's roadmap uses bare `#N` only for pull requests (`spec PR #84`, `PRs #54 and #55`), so treating it as a possible link flooded the report with pull request numbers.
 - **Rationale:** D-2026-12-02-01 (1a) makes the roadmap authoritative and fixes the form. One strict form keeps links unambiguous and greppable. The roadmap already uses it (item 019: "Issue #82.").
 - **Alternatives considered:**
   - a new `Issues:` field: rejected, because it changes the roadmap grammar and the `spec` parser (FR-013);

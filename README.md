@@ -194,7 +194,7 @@ info    SS_FOLDER_NOT_FEATURE
 
 ### As Spec Kit skills
 
-If the project uses [Spec Kit](https://github.com/github/spec-kit) 1.2.0 or newer, the **spec-status extension** adds six skills to your AI coding agent: review (with pm, developer, qa and architect roles), explain, reconcile, unblock, verify-readiness and close-gap. They never change a file on their own: each change is proposed, applied through a Spec Kit command only after you approve it, and confirmed by running `spec status` again.
+If the project uses [Spec Kit](https://github.com/github/spec-kit) 1.2.0 or newer, the **spec-status extension** adds seven skills to your AI coding agent: review (with pm, developer, qa and architect roles), explain, reconcile, unblock, verify-readiness, close-gap and issues. The issues skill compares the project's GitHub issues with the roadmap; the `spec` binary itself never reads issues. They never change a file on their own: each change is proposed, applied through a Spec Kit command only after you approve it, and confirmed by running `spec status` again.
 
 ```sh
 specify extension add spec-status --from https://github.com/tosin2013/spec-status/releases/download/v<version>/spec-status-extension_<version>.zip

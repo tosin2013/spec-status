@@ -217,6 +217,7 @@ var (
 		"speckit.spec-status.unblock",
 		"speckit.spec-status.verify-readiness",
 		"speckit.spec-status.close-gap",
+		"speckit.spec-status.issues",
 	}
 	allowedLinks = func() map[string]bool {
 		m := map[string]bool{}

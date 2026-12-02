@@ -23,7 +23,7 @@ The skill keeps no data of its own. These are the things it reads and the shapes
 - The only record that ties an issue to an item.
 - **Validation:**
   - unresolved when the number is not in the repository's issues, or the reference names another repository;
-  - "possible link", not a link, when the form is lowercase or a bare `#N`.
+  - "possible link", not a link, when the form is `issue #N` or `issues #N` in another case; a bare `#N` is ignored (pull requests use it).
 
 ## Suggestion
 
