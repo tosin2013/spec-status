@@ -159,8 +159,8 @@ func TestDiscoveryStopsAtUnusableSpecify(t *testing.T) { // D9
 		marker := filepath.Join(inner, ".specify")
 		if kind == "file" {
 			writeFile(t, marker, "x")
-		} else if err := os.Symlink(filepath.Join(outer, ".specify"), marker); err != nil {
-			t.Fatal(err)
+		} else {
+			symlinkOrSkip(t, filepath.Join(outer, ".specify"), marker)
 		}
 		rep := Evaluate(Option{CWD: inner})
 		if rep.Outcome != "fatal" || rep.Fatal.Code != "SS_ROOT_UNAVAILABLE" {

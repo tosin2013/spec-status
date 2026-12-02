@@ -1,5 +1,7 @@
 # Contract: supported release platforms (from v0.4.1)
 
+> Superseded in part by feature 015 (v0.5.0): six platforms, adding windows/amd64 and windows/arm64 as `.zip` archives. See `specs/015-windows-support/contracts/windows.md`.
+
 This amends `specs/004-release-engineering/contracts/release-assets.md` and `release-workflow.md`.
 
 - **Assets per release:** four `spec_<v>_<os>_<arch>.tar.gz` archives (the platforms in data-model.md), `spec-status-extension_<v>.zip` and `spec_<v>_checksums.txt` (SHA-256 of all archives and the zip, sorted by name).

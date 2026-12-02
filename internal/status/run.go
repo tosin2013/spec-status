@@ -148,7 +148,7 @@ func resolveRoot(cwd, explicit string) (string, string, *rootErr) {
 	for {
 		info, statErr := os.Lstat(filepath.Join(dir, ".specify"))
 		if statErr == nil {
-			if info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
+			if info.IsDir() && !safeio.IsLink(info) {
 				return dir, "", nil
 			}
 			// A .specify that is a symlink or a file is the nearest project

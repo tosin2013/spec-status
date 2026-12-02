@@ -27,28 +27,43 @@ func fileID(fi os.FileInfo) string {
 	return strconv.FormatUint(uint64(st.Dev), 10) + ":" + strconv.FormatUint(uint64(st.Ino), 10)
 }
 
+// isLink reports a symbolic link. Unix has no other link-like entry kind
+// that a confined read must refuse.
+func isLink(fi os.FileInfo) bool { return fi.Mode()&os.ModeSymlink != 0 }
+
+// lstat, fstat and withIdentity are the platform's metadata calls. On Unix
+// the device and inode are already in FileInfo.Sys(), so they add nothing.
+func lstat(path string) (os.FileInfo, error) { return os.Lstat(path) }
+
+func fstat(f *os.File) (os.FileInfo, error) { return f.Stat() }
+
+func withIdentity(fi os.FileInfo, _ string) (os.FileInfo, error) { return fi, nil }
+
+func noRelease() {}
+
 // openNoFollow opens without following a final symlink. O_NONBLOCK keeps the
 // open from waiting on a FIFO that replaced a regular file after the Lstat
 // check; the caller's fstat then rejects anything that is not a regular file.
-// Regular-file reads are unaffected by O_NONBLOCK.
-func openNoFollow(path string) (*os.File, error) {
+// Regular-file reads are unaffected by O_NONBLOCK. The release function is a
+// no-op on Unix; on Windows it closes the held parent handles.
+func openNoFollow(_, path string) (*os.File, func(), error) {
 	fd, err := syscall.Open(path, syscall.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK|syscall.O_CLOEXEC, 0)
 	if err != nil {
-		return nil, mapOpenErr(err)
+		return nil, noRelease, mapOpenErr(err)
 	}
-	return os.NewFile(uintptr(fd), path), nil
+	return os.NewFile(uintptr(fd), path), noRelease, nil
 }
 
 // openDirNoFollow opens a directory for listing without following a final symlink.
-func openDirNoFollow(path string) (*os.File, error) {
+func openDirNoFollow(_, path string) (*os.File, func(), error) {
 	fd, err := syscall.Open(path, syscall.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
 	if err != nil {
 		if err == syscall.ENOTDIR {
-			return nil, errCode(CodeUnsafe)
+			return nil, noRelease, errCode(CodeUnsafe)
 		}
-		return nil, mapOpenErr(err)
+		return nil, noRelease, mapOpenErr(err)
 	}
-	return os.NewFile(uintptr(fd), path), nil
+	return os.NewFile(uintptr(fd), path), noRelease, nil
 }
 
 func confirmOpened(f *os.File, root string) error {

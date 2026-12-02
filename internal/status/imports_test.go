@@ -34,6 +34,7 @@ func TestProductCodeDoesNotImportSideEffectPackages(t *testing.T) {
 		if relErr != nil {
 			return relErr
 		}
+		rel = filepath.ToSlash(rel) // the surface rules below use '/' on every platform
 		fset := token.NewFileSet()
 		f, err := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
 		if err != nil {

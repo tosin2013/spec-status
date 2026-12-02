@@ -3,7 +3,7 @@ package safeio
 import (
 	"os"
 	"path/filepath"
-	"syscall"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -43,9 +43,7 @@ func TestSymlinkComponentIsNotRead(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "specs"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(outside, filepath.Join(root, "specs", "leak")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, outside, filepath.Join(root, "specs", "leak"))
 	fs, err := New(root)
 	if err != nil {
 		t.Fatal(err)
@@ -63,9 +61,7 @@ func TestSymlinkComponentIsNotRead(t *testing.T) {
 func TestSensitiveNameIsNotOpened(t *testing.T) {
 	root := t.TempDir()
 	fifo := filepath.Join(root, ".env")
-	if err := syscall.Mkfifo(fifo, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	mkfifoOrSkip(t, fifo)
 	fs, err := New(root)
 	if err != nil {
 		t.Fatal(err)
@@ -90,9 +86,7 @@ func TestNonSensitiveFIFOIsNotOpened(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "specs"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Mkfifo(filepath.Join(root, "specs", "pipe"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	mkfifoOrSkip(t, filepath.Join(root, "specs", "pipe"))
 	fs, err := New(root)
 	if err != nil {
 		t.Fatal(err)
@@ -153,12 +147,11 @@ func TestSourceChangeAndLimit(t *testing.T) {
 func TestOpenNoFollowDoesNotBlockOnFIFO(t *testing.T) {
 	root := t.TempDir()
 	pipe := filepath.Join(root, "tasks.md")
-	if err := syscall.Mkfifo(pipe, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	mkfifoOrSkip(t, pipe)
 	done := make(chan error, 1)
 	go func() {
-		f, err := openNoFollow(pipe)
+		f, release, err := openNoFollow(root, pipe)
+		defer release()
 		if err == nil {
 			info, statErr := f.Stat()
 			f.Close()
@@ -201,16 +194,10 @@ func TestListDirKindsAndByteOrder(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(specs, "README.md"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(t.TempDir(), filepath.Join(specs, "link")); err != nil {
-		t.Fatal(err)
-	}
-	if err := syscall.Mkfifo(filepath.Join(specs, "pipe"), 0o644); err != nil {
-		t.Skip("mkfifo unavailable")
-	}
+	symlinkOrSkip(t, t.TempDir(), filepath.Join(specs, "link"))
+	mkfifoOrSkip(t, filepath.Join(specs, "pipe"))
 	// A sensitive-named FIFO: opening it would block, so it must never be opened or stat'ed for content.
-	if err := syscall.Mkfifo(filepath.Join(specs, "my-secret"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	mkfifoOrSkip(t, filepath.Join(specs, "my-secret"))
 	beforeFiles, beforeBytes := fs.files, fs.bytes
 	got, err := fs.ListDir("specs")
 	if err != nil {
@@ -244,9 +231,7 @@ func TestListDirRejectsUnsafeTargets(t *testing.T) {
 	if _, err := fs.ListDir("file"); err == nil || err.Error() != CodeUnsafe {
 		t.Fatalf("file err=%v", err)
 	}
-	if err := os.Symlink(filepath.Join(root, "specs"), filepath.Join(root, "alias")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, filepath.Join(root, "specs"), filepath.Join(root, "alias"))
 	if _, err := fs.ListDir("alias"); err == nil || err.Error() != CodeUnsafe {
 		t.Fatalf("symlinked dir err=%v", err)
 	}
@@ -267,7 +252,7 @@ func TestListDirRejectsUnsafeTargets(t *testing.T) {
 func TestListDirLimit(t *testing.T) {
 	root, fs := mkListRoot(t)
 	for i := 0; i <= MaxDirEntries; i++ {
-		if err := os.Mkdir(filepath.Join(root, "specs", itoa(1000+i)), 0o755); err != nil {
+		if err := os.Mkdir(filepath.Join(root, "specs", strconv.Itoa(1000+i)), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}

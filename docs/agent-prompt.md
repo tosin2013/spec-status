@@ -15,8 +15,9 @@ STEP 1 - INSTALL (ask me before running any install command)
   upgrade; otherwise skip to step 2.
 - Platform: Linux x86-64 -> linux_amd64. Linux arm64 (aarch64) ->
   linux_arm64. macOS Apple silicon -> darwin_arm64. macOS Intel ->
-  darwin_amd64. Anything else (Windows included) has no release archive: stop
-  and tell me. If I have Go 1.26+, offer:
+  darwin_amd64. Windows x64 -> windows_amd64, Windows Arm -> windows_arm64
+  (see WINDOWS below). Anything else has no release archive: stop and tell
+  me. If I have Go 1.26+, offer:
   go install github.com/tosin2013/spec-status/cmd/spec@latest
 - Latest version (without the leading v):
   V=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/tosin2013/spec-status/releases/latest | sed 's#.*/tag/v##')
@@ -32,6 +33,15 @@ STEP 1 - INSTALL (ask me before running any install command)
 - Extract, then move spec into ~/.local/bin (create it if needed). No sudo.
   Tell me if ~/.local/bin is not on my PATH.
 - Run `spec version` and show me the output.
+- WINDOWS (PowerShell; the archive is spec_${V}_<platform>.zip holding
+  spec.exe): get V from
+  (Invoke-RestMethod https://api.github.com/repos/tosin2013/spec-status/releases/latest).tag_name
+  without the v; in a new empty temporary directory, Invoke-WebRequest the zip
+  and spec_${V}_checksums.txt; the zip's line in the checksums file must equal
+  (Get-FileHash -Algorithm SHA256 <zip>).Hash.ToLower(), or stop and tell me
+  without running anything; then Expand-Archive, move spec.exe into
+  $HOME\bin (create it if needed; no administrator rights), tell me if it is
+  not on my PATH, and run spec.exe version.
 
 STEP 2 - REVIEW THE ROADMAP
 - Go back to the repository root (where you started, not the temporary

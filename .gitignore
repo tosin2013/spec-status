@@ -8,3 +8,6 @@
 
 # macOS Finder metadata.
 .DS_Store
+
+# Windows build output.
+*.exe

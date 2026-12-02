@@ -44,9 +44,9 @@ If any job fails, no draft is created.
 
 Releases → the draft (a release candidate is marked pre-release):
 
-- [ ] Exactly six assets: `spec_<v>_linux_amd64.tar.gz`, `spec_<v>_linux_arm64.tar.gz`, `spec_<v>_darwin_arm64.tar.gz`, `spec_<v>_darwin_amd64.tar.gz`, `spec-status-extension_<v>.zip`, `spec_<v>_checksums.txt` (since v0.4.1; v0.2.0–v0.4.0 have four).
+- [ ] Exactly eight assets: `spec_<v>_linux_amd64.tar.gz`, `spec_<v>_linux_arm64.tar.gz`, `spec_<v>_darwin_arm64.tar.gz`, `spec_<v>_darwin_amd64.tar.gz`, `spec_<v>_windows_amd64.zip`, `spec_<v>_windows_arm64.zip`, `spec-status-extension_<v>.zip`, `spec_<v>_checksums.txt` (since v0.5.0; v0.4.1 has six, v0.2.0–v0.4.0 have four). The notes list six smoke-tested archives, including `smoke (windows-latest)` and `smoke (windows-11-arm)`.
 - [ ] Download them, then run `sha256sum -c spec_<v>_checksums.txt` (on macOS, `shasum -a 256 -c`). Every line should say OK.
-- [ ] Extract your platform's archive and run `spec version`. It should show `spec <v>`, the tagged commit, and `label: release build`.
+- [ ] Extract your platform's archive and run `spec version` (`spec.exe version` on Windows). It should show `spec <v>`, the tagged commit, and `label: release build`.
 - [ ] Read the notes. Check the commit, Go version, smoke-test links, the compatibility statement, and the "Not provided" line. Add any breaking changes, and edit wording if needed.
 
 ## 5. Publish
