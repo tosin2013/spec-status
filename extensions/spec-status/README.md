@@ -59,7 +59,7 @@ specify extension add --dev /path/to/spec-status/extensions/spec-status
 
 `--dev` copies the folder at install time, so after changing it, run the command again with `--force`.
 
-Check that it worked: your agent's skill list should show six `speckit-spec-status-*` skills, and `specify extension list` should list `spec-status`.
+Check that it worked: your agent's skill list should show seven `speckit-spec-status-*` skills, and `specify extension list` should list `spec-status`.
 
 - **Upgrade:** run the `add` command again with the new version and `--force`.
 - **Remove:** `specify extension remove spec-status`. Nothing else in your project changes.
