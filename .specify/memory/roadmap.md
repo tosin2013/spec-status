@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.9.3 → 1.10.0
+Bump rationale: MINOR — new planned spec and a new decision.
+
+Changes this revision:
+  - Added 022 — Nested lists in descriptive fields (planned; Issue #95;
+    decision D-2026-12-04-01, owner approval 2026-12-04).
+
+Specs affected: none yet (feature 017 to follow)
+Open questions added/resolved: none
+
+Previous revision (1.9.3, 2026-12-04):
 Version change: 1.9.2 → 1.9.3
 Bump rationale: PATCH — status transition.
 
@@ -1174,6 +1185,39 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   installed from the release URL with seven skills). Owner approval
   2026-12-04.
 
+### 022 — Nested lists in descriptive fields [status: planned]
+
+- **Description:** `Description`, `Outcome` and `Scope (in)` values written as
+  a nested bullet list are read into the field's value instead of being
+  dropped silently. Today a field with no text on its line followed by a
+  nested list comes back `null`, and a field with text on its line keeps only
+  that text, with no diagnostic in either case.
+- **Outcome:** Every nested list under a descriptive field reaches the JSON
+  and library value, and any other nested content that is not read is named
+  by a diagnostic; no descriptive text is lost silently.
+- **Scope (in):** tight and loose nested lists (any supported depth, `-`,
+  `*`, `+` or ordered markers) under `Description`, `Outcome` and
+  `Scope (in)`: one line per bullet, joined with newlines, markers kept, two
+  spaces per extra nesting level, wrapped text within a bullet joined with
+  spaces, text on the field line first; a new warning diagnostic at the line
+  of any other nested block (paragraph after a blank line, quote, fence,
+  table, HTML) under those fields, whose content is not read; grammar,
+  diagnostics contract and docs updated; hand-counted fixtures for both
+  shapes; release as a patch.
+- **Scope (out):** reading paragraphs, quotes, tables or code under a field as
+  value text; any change to `Depends on`, `Spec dir` or `superseded-by`
+  (lists there stay fatal); new JSON fields or a schema version change;
+  descriptive extension fields (`Scope (out)`, `Notes`, `Governed by`,
+  `Addresses`), which are not reported as values.
+- **Depends on:** 001
+- **Governed by:** C-01, C-03, C-05, C-08
+- **Notes:** Reported in Issue #95 (2026-12-04): on one real roadmap 15 of 23
+  issue-skill tracking drafts had an empty Outcome or Scope (in). This
+  repository's own entry 021 loses its Description sub-bullets. Owner choices
+  of 2026-12-04 (D-2026-12-04-01): keep list lines with newlines; warn on,
+  and do not read, other nested blocks. No conformance `expected.json` uses
+  the affected shape. Targets v0.6.1.
+
 ### Future
 
 ### 005 — Phase-two write-back [status: deferred]
@@ -1227,4 +1271,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 
 ---
 
-**Version**: 1.9.3 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-04
+**Version**: 1.10.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-04
