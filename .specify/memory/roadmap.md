@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.10.0 → 1.10.1
+Bump rationale: PATCH — status transition and notes.
+
+Changes this revision:
+  - 022 status: planned → verified (feature 017; spec PR #97,
+    implementation PR #98; v0.6.1 published 2026-12-04, release run
+    47372069753; post-release checks passed; owner approval 2026-12-04);
+    Spec dir added; notes record the extra reported blocks, the review
+    history and the one-space sibling limit (debrief F2–F4).
+
+Specs affected: 017-descriptive-field-lists
+Open questions added/resolved: none
+
+Previous revision (1.10.0, 2026-12-04):
 Version change: 1.9.3 → 1.10.0
 Bump rationale: MINOR — new planned spec and a new decision.
 
@@ -1185,7 +1199,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   installed from the release URL with seven skills). Owner approval
   2026-12-04.
 
-### 022 — Nested lists in descriptive fields [status: planned]
+### 022 — Nested lists in descriptive fields [status: verified]
 
 - **Description:** `Description`, `Outcome` and `Scope (in)` values written as
   a nested bullet list are read into the field's value instead of being
@@ -1211,12 +1225,29 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   `Addresses`), which are not reported as values.
 - **Depends on:** 001
 - **Governed by:** C-01, C-03, C-05, C-08
+- **Spec dir:** specs/017-descriptive-field-lists
 - **Notes:** Reported in Issue #95 (2026-12-04): on one real roadmap 15 of 23
   issue-skill tracking drafts had an empty Outcome or Scope (in). This
   repository's own entry 021 loses its Description sub-bullets. Owner choices
   of 2026-12-04 (D-2026-12-04-01): keep list lines with newlines; warn on,
   and do not read, other nested blocks. No conformance `expected.json` uses
   the affected shape. Targets v0.6.1.
+  Implemented as feature 017 (spec PR #97, implementation PR #98, merged
+  2026-12-04; Issue #95 closed by #98). Besides the listed blocks, an empty
+  list marker, a thematic break or setext underline inside a nested item, and
+  visible text after a comment's `-->` are also reported; as in CommonMark, an
+  ordered marker other than 1, or an empty marker, directly after text
+  continues the text (debrief F2). Two local `/code-review` rounds found and
+  fixed 6 and 8 cases, each with a regression test; each round found new
+  contrived layouts, so further ones may exist. Doomer review returned no
+  findings (service: `agent_assessment_required`, `full_review_disabled`). A
+  bullet indented one space after a field is a sibling of the field, not
+  nested, and is ignored as before; listed in `docs/limits.md` (debrief F4).
+  Verified on 2026-12-04: v0.6.1 published (release run 47372069753);
+  post-release checks passed (latest-release lookup, checksum, release build at
+  054b828, `go install …@latest`, extension 0.6.1 with seven skills, Issue
+  #95's example correct on the release binary). Owner approval 2026-12-04.
+  Debrief: `specs/017-descriptive-field-lists/roadmap-reviews/debrief-20261204-162000.md`.
 
 ### Future
 
@@ -1271,4 +1302,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 
 ---
 
-**Version**: 1.10.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-04
+**Version**: 1.10.1 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-04
