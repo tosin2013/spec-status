@@ -1258,6 +1258,13 @@ type descBody struct {
 	fenceN    int
 	inComment bool
 	deepMin   int
+	// html marks an HTML block too deep for the main loop to track; it
+	// runs to the next blank line or until its list item ends. code marks
+	// an indented code block, which blank lines do not end; it ends at the
+	// first line indented less than codeMin.
+	html    bool
+	code    bool
+	codeMin int
 }
 
 func (d *descBody) value() string {
@@ -1283,7 +1290,7 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 	lineNo := i + 1
 	trim := strings.TrimSpace(line)
 	if trim == "" {
-		d.blank = true
+		d.blank, d.html = true, false
 		return false
 	}
 	w, b := leadingIndent(line)
@@ -1291,17 +1298,29 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 		return true
 	}
 	rest := line[b:]
-	if d.fenceN > 0 || d.inComment {
+	if d.fenceN > 0 || d.inComment || d.html {
 		if w >= d.deepMin {
-			if d.fenceN > 0 && closesFence(line, d.fenceCh, d.fenceN) {
+			switch {
+			case d.fenceN > 0 && closesFence(line, d.fenceCh, d.fenceN):
 				d.fenceN, d.blank = 0, true
-			} else if d.inComment && strings.Contains(line, "-->") {
-				d.inComment, d.blank = false, true
+			case d.inComment:
+				if end := strings.Index(line, "-->"); end >= 0 {
+					d.inComment, d.blank = false, true
+					if strings.TrimSpace(line[end+3:]) != "" {
+						d.skip(lineNo) // visible text after the comment
+					}
+				}
 			}
 			return false
 		}
 		// The list item holding the block ended, and so did the block.
-		d.fenceN, d.inComment, d.blank = 0, false, true
+		d.fenceN, d.inComment, d.html, d.blank = 0, false, false, true
+	}
+	if d.code {
+		if w >= d.codeMin {
+			return false // still inside the indented code reported above
+		}
+		d.code = false
 	}
 	if _, _, _, ok := heading(line); ok || thematicBreak(line) || (setextUnderline(line) && paragraphLine(last)) {
 		return true
@@ -1309,7 +1328,7 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 	if afterBlock {
 		d.blank = true
 	}
-	if inHTML || (inTable && strings.Contains(line, "|")) {
+	if inHTML || (inTable && strings.Contains(line, "|") && !listMarker(line)) {
 		return false // inside a block already reported
 	}
 	if d.target >= 0 && delimiterRow(line) {
@@ -1317,11 +1336,28 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 		d.skip(lineNo)
 		return false
 	}
-	if bareMarker(trim) {
-		d.skip(lineNo) // an empty list item: renderers disagree on what it is
-		return false
+	// A marker at or inside the open paragraph's content column would start
+	// a new list inside that paragraph. CommonMark lets it interrupt the
+	// paragraph only if it is not empty and, when ordered, starts at 1;
+	// otherwise the line is paragraph text.
+	inner := 2
+	if len(d.stack) > 0 {
+		inner = d.stack[len(d.stack)-1]
 	}
+	interrupting := !d.blank && d.target >= 0 && strings.TrimSpace(d.parts[d.target]) != "" && w >= inner
 	marker := !strings.HasPrefix(rest, ">") && listMarker(line)
+	if bareMarker(trim) {
+		if !interrupting {
+			d.skip(lineNo) // an empty list item: renderers disagree on what it is
+			return false
+		}
+		marker = false
+	}
+	if marker && interrupting {
+		if ok, n := orderedMarker(rest); ok && n != 1 {
+			marker = false
+		}
+	}
 	if !marker && !d.blank && d.target < 0 {
 		return false // still inside the unread block reported above
 	}
@@ -1341,10 +1377,22 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 	if rel <= 3 {
 		if strings.HasPrefix(rest, "<!--") {
 			// Comments are not visible content: not read, not reported.
-			if w > 3 && !strings.Contains(rest[4:], "-->") {
-				d.inComment, d.deepMin = true, c
+			// Visible text after the closing --> is reported.
+			if end := strings.Index(rest[4:], "-->"); end < 0 {
+				if w > 3 {
+					d.inComment, d.deepMin = true, c
+				}
+			} else if strings.TrimSpace(rest[4+end+3:]) != "" {
+				d.skip(lineNo)
+				return false
 			}
 			d.blank = true
+			return false
+		}
+		if thematicBreak(rest) || (setextUnderline(rest) && !d.blank && d.target >= 0) {
+			// A rule, or an underline turning the item's text into a
+			// heading, inside a nested item (shallower ones end the item).
+			d.skip(lineNo)
 			return false
 		}
 		if n, ch, ok := openFence(rest); ok {
@@ -1354,8 +1402,14 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 			d.skip(lineNo)
 			return false
 		}
-		if strings.HasPrefix(rest, ">") || rawHTMLBlock(rest) || otherHTMLBlock(rest) ||
-			htmlBlockStart(rest, d.blank || d.target < 0) ||
+		if rawHTMLBlock(rest) || otherHTMLBlock(rest) || htmlBlockStart(rest, d.blank || d.target < 0) {
+			if !inHTML && !strings.HasPrefix(rest, ">") {
+				d.html, d.deepMin = true, c
+			}
+			d.skip(lineNo)
+			return false
+		}
+		if strings.HasPrefix(rest, ">") ||
 			(strings.Contains(rest, "|") && i+1 < len(lines) && delimiterRow(lines[i+1])) {
 			d.skip(lineNo)
 			return false
@@ -1375,6 +1429,9 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 	}
 	if d.blank {
 		// A paragraph after a blank line, or indented code.
+		if rel > 3 {
+			d.code, d.codeMin = true, c+4
+		}
 		d.skip(lineNo)
 		return false
 	}

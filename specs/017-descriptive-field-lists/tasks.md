@@ -134,4 +134,13 @@
   - an item opening with indented code (marker plus five or more spaces) was read as text: it is now reported.
 
   The docs nit: the `docs/limits.md` bullet was placed inside a nested list. Doomer was tried first: the upload succeeded, but the service returned no findings (`agent_assessment_required`, `full_review_disabled`).
+- **Second review:** a second local `/code-review` (medium) found eight more cases (six bugs and two nits), plus a README gap. All are fixed, with a regression case each; all eight fail on the previous commit. The cases:
+  - a list item containing `|` after a table was dropped;
+  - text after a deep comment's `-->` was dropped silently (one-line and multi-line forms);
+  - list lines inside an HTML block deeper than five columns were read;
+  - a deep thematic break or setext underline was joined as text;
+  - indented code with a blank line inside was reported twice;
+  - an ordered marker other than 1 directly after text split the text.
+
+  The README gap: the README diagnostic table lacked the new code, and now has it.
 - **T017:** `TestOutputReferenceCodesMatchDiagnosticsContract` required the new code in `extensions/spec-status/reference/output.md` too; added. `go test ./...`, `go vet`, gofmt and actionlint are clean.

@@ -23,6 +23,10 @@ This extends `specs/001-spec-status/roadmap-format.md` (grammar) and `specs/001-
 | a table (header and delimiter rows) | everything else |
 | an HTML block | everything else |
 | an empty list marker (`  -`) | everything else |
+| a thematic break or setext underline inside a nested item | everything else |
+| visible text after a comment's `-->` | everything else |
+
+An ordered marker other than `1`, or an empty marker, directly after text at or inside that text's column is wrapped text, not a list item, as in CommonMark (`- **Outcome:** We ship in` / `  2026. Then more.` gives `"We ship in 2026. Then more."`).
 
 An HTML comment (`<!-- … -->`) is not reported and is not read.
 
