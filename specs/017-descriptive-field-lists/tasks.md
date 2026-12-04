@@ -6,7 +6,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the baseline:
+- [X] T001 Record the baseline:
   - build `spec` from `main` into `<scratch>/spec-base`;
   - for every fixture root (each directory under `testdata/` with a non-symlink `.specify`, plus the repository root), save the `--json` and `--color=never` output and the exit code into `<scratch>/baseline/`.
 
@@ -14,13 +14,13 @@
 
 ## Phase 2: Foundational
 
-- [ ] T002 Add `Unread []int` to the raw item in `internal/status/parse.go`. In `internal/status/analyze.go`, emit one `SS_FIELD_CONTENT_UNREAD` per line:
+- [X] T002 Add `Unread []int` to the raw item in `internal/status/parse.go`. In `internal/status/analyze.go`, emit one `SS_FIELD_CONTENT_UNREAD` per line:
   - severity `warning`;
   - roadmap path and line, and the item ID;
   - message `Content nested under a Description, Outcome, or Scope field is not read into its value.`
 
   Emit it beside `SS_FIELD_PLACEHOLDER`, and keep the `diagLess` ordering.
-- [ ] T003 Document `SS_FIELD_CONTENT_UNREAD` in `specs/001-spec-status/diagnostics.md`, citing "warning, report", D-2026-12-04-01 and feature 017.
+- [X] T003 Document `SS_FIELD_CONTENT_UNREAD` in `specs/001-spec-status/diagnostics.md`, citing "warning, report", D-2026-12-04-01 and feature 017.
 
 ## Phase 3: User Story 1 — a field written as a nested list keeps its text (P1)
 
@@ -28,21 +28,21 @@
 
 **Independent test**: `testdata/field-lists/issue-95` gives the issue's expected strings.
 
-- [ ] T004 [P] [US1] Create the hand-written fixture roots:
+- [X] T004 [P] [US1] Create the hand-written fixture roots:
   - `testdata/field-lists/issue-95/.specify/memory/roadmap.md`: the issue's minimal roadmap, verbatim;
   - `testdata/field-lists/list-forms/.specify/memory/roadmap.md`, with one item per row of the "Read into the value" table in `contracts/descriptive-values.md`, plus:
     - lazy continuation;
     - an empty item (`  -`);
     - a nested item that looks like a field (`  - **Outcome:** x` under Description);
     - a list after a single-line HTML comment.
-- [ ] T005 [US1] Write `internal/status/field_lists_test.go`. For each item in both fixtures, assert the `description`, `outcome` and `scope` strings, written by hand from the fixture (never from `spec` output), and assert that no `SS_FIELD_CONTENT_UNREAD` is reported. Run it and confirm it fails before T006.
-- [ ] T006 [US1] Implement the descriptive body state in `internal/status/parse.go`, following research R2 and R3:
+- [X] T005 [US1] Write `internal/status/field_lists_test.go`. For each item in both fixtures, assert the `description`, `outcome` and `scope` strings, written by hand from the fixture (never from `spec` output), and assert that no `SS_FIELD_CONTENT_UNREAD` is reported. Run it and confirm it fails before T006.
+- [X] T006 [US1] Implement the descriptive body state in `internal/status/parse.go`, following research R2 and R3:
   - descriptive fields stop using `pending`, and metric fields keep it;
   - the state is closed by a column-0 visible line, by `flush()`, and at end of file;
   - it never `continue`s past the existing checks, except for deeper fences and comments, which it skips itself;
   - value lines are built from `"  "`×level, the marker as written, and the text;
   - paragraph text joins the current target with one space.
-- [ ] T007 [US1] Make T005 pass, then run `CGO_ENABLED=0 go test ./internal/status ./pkg/status ./internal/conformance`.
+- [X] T007 [US1] Make T005 pass, then run `CGO_ENABLED=0 go test ./internal/status ./pkg/status ./internal/conformance`.
 
 ## Phase 4: User Story 2 — content not read is named (P2)
 
@@ -50,7 +50,7 @@
 
 **Independent test**: `testdata/field-lists/unread-blocks` gives exactly one warning per block, at its first line.
 
-- [ ] T008 [P] [US2] Create `testdata/field-lists/unread-blocks/.specify/memory/roadmap.md` with one item per block kind:
+- [X] T008 [P] [US2] Create `testdata/field-lists/unread-blocks/.specify/memory/roadmap.md` with one item per block kind:
   - a paragraph after a blank line, both under the field and under a list item;
   - a quote;
   - a fence at two columns and a fence under a nested item at six columns;
@@ -61,42 +61,42 @@
   - a field with only an unread block, whose value is `null`.
 
   Add a `README.md` listing each expected warning line, counted by hand.
-- [ ] T009 [US2] Extend `internal/status/field_lists_test.go` for `unread-blocks`:
+- [X] T009 [US2] Extend `internal/status/field_lists_test.go` for `unread-blocks`:
   - the exact set of `SS_FIELD_CONTENT_UNREAD` lines and the value of each item, both from the README;
   - exit code 0 with the default `--fail-on`, and 1 with `--fail-on warning`, through `status.ExitCode`.
-- [ ] T010 [US2] Complete the block classification in `internal/status/parse.go` (R3 rules 2, 3 and 6) until T009 passes.
+- [X] T010 [US2] Complete the block classification in `internal/status/parse.go` (R3 rules 2, 3 and 6) until T009 passes.
 
 ## Phase 5: User Story 3 — nothing else changes (P1)
 
 **Goal**: FR-008 to FR-011.
 
-- [ ] T011 [P] [US3] Add cases to `internal/status/field_lists_test.go`. Each is an inline roadmap, so it needs no new fixture root:
+- [X] T011 [P] [US3] Add cases to `internal/status/field_lists_test.go`. Each is an inline roadmap, so it needs no new fixture root:
   - a list under `Depends on`, `Spec dir` and `superseded-by` is still fatal with the same code and line;
   - nested lists under `Scope (out)` and `Notes` add no diagnostic;
   - an item-like line (`  - 003 — x`) and a metric label (`  - Depends on: 001`) nested under `Description` are still fatal at the same line;
   - nesting beyond the limit is still `SS_INPUT_LIMIT`.
-- [ ] T012 [US3] Check that `pkg/status` returns the new values. `pkg/status/status_test.go` already compares library and CLI bytes on every fixture root, so make sure the new `testdata/field-lists/*` roots are covered by that walk.
+- [X] T012 [US3] Check that `pkg/status` returns the new values. `pkg/status/status_test.go` already compares library and CLI bytes on every fixture root, so make sure the new `testdata/field-lists/*` roots are covered by that walk.
 
 ## Phase 6: Polish
 
-- [ ] T013 [P] Update `specs/001-spec-status/roadmap-format.md`, adding a feature 017 paragraph:
+- [X] T013 [P] Update `specs/001-spec-status/roadmap-format.md`, adding a feature 017 paragraph:
   - what is read under descriptive fields;
   - the value form;
   - which blocks are warned;
   - that metric fields are unchanged.
-- [ ] T014 [P] Update `docs/limits.md`, which currently lists descriptive-field behavior:
+- [X] T014 [P] Update `docs/limits.md`, which currently lists descriptive-field behavior:
   - nested lists are read;
   - other nested blocks are warned, not read.
 
   Update the README limits line if it mentions this.
-- [ ] T015 [P] Bump the version for the patch release: `extensions/spec-status/extension.yml` and its `README.md` heading to `0.6.1`. Any other place the release check requires it is covered by `TestDocsInstallCommandsAreNotPinned` and the `verify` job.
-- [ ] T016 Compare with the T001 baseline. Every fixture root must be byte-identical (FR-010, SC-003). The only expected differences are:
+- [X] T015 [P] Bump the version for the patch release: `extensions/spec-status/extension.yml` and its `README.md` heading to `0.6.1`. Any other place the release check requires it is covered by `TestDocsInstallCommandsAreNotPinned` and the `verify` job.
+- [X] T016 Compare with the T001 baseline. Every fixture root must be byte-identical (FR-010, SC-003). The only expected differences are:
   - the new `testdata/field-lists/*` roots;
   - the repository root, whose `--json` gains the 021 Description list and roadmap 022.
 
   Check SC-002 on the repository root.
-- [ ] T017 Run `CGO_ENABLED=0 go test ./...`, `go vet ./...`, `gofmt -l .` and `actionlint`. `TestReadmeSamples` must pass; update any README or docs sample whose real output changed.
-- [ ] T018 Add the implementation record row in `specs/001-spec-status/tasks.md`, as "Implemented; not yet released or verified", with the tests run and the baseline result.
+- [X] T017 Run `CGO_ENABLED=0 go test ./...`, `go vet ./...`, `gofmt -l .` and `actionlint`. `TestReadmeSamples` must pass; update any README or docs sample whose real output changed.
+- [X] T018 Add the implementation record row in `specs/001-spec-status/tasks.md`, as "Implemented; not yet released or verified", with the tests run and the baseline result.
 
 ## Dependencies
 
@@ -115,3 +115,15 @@
 
 - **MVP:** US1 fixes Issue #95 by itself.
 - **Same release:** US2 and US3 ship with it in v0.6.1.
+
+## Implementation notes
+
+- **T001:** baseline of 301 files from 43 roots: `--json`, `--color=never`, `--explain` and `inventory --json`, each with its exit code.
+- **T006/T010:** the fixtures exposed two gaps, both fixed:
+  - the second line of a quote was reported as a new block, so lines after an unread block now continue it until a blank line or a list item;
+  - an empty marker was joined as text, so it is now warned (spec edge case updated).
+- **T005:** the three value tests fail against `main`'s parser and pass after the change. The unchanged-rules test passes on both, as intended.
+- **T016:** every baseline file is byte-identical except:
+  - the repository root's `--json`, whose only change is entry 021's Description gaining its five sub-bullets (SC-002);
+  - the three new `testdata/field-lists/*` roots (21 new files).
+- **T017:** `TestOutputReferenceCodesMatchDiagnosticsContract` required the new code in `extensions/spec-status/reference/output.md` too; added. `go test ./...`, `go vet`, gofmt and actionlint are clean.

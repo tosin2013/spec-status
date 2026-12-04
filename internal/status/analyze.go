@@ -78,6 +78,12 @@ func build(rel string, items []rawItem, fs *safeio.FS) Report {
 				Message: "Field holds a template placeholder and is treated as not set.",
 			})
 		}
+		for _, ln := range it.Unread {
+			diags = append(diags, Diagnostic{
+				Code: "SS_FIELD_CONTENT_UNREAD", Severity: "warning", ItemID: it.ID, Path: rel, Line: ln,
+				Message: "Content nested under a Description, Outcome, or Scope field is not read into its value.",
+			})
+		}
 		for range it.DupDeps {
 			diags = append(diags, Diagnostic{
 				Code: "SS_DEPENDENCY_DUPLICATE", Severity: "warning", ItemID: it.ID, Path: rel, Line: lineOr(it.DepsLine, it.Line),

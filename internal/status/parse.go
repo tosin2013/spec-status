@@ -29,8 +29,12 @@ type rawItem struct {
 	// Depends on field (feature 008); DupDeps are IDs repeated in one
 	// Depends on list, each recorded once.
 	Placeholders []placeholder
-	DupDeps      []string
-	seen         map[string]bool
+	// Unread holds the first line of each nested block under a Description,
+	// Outcome, or Scope field whose content is not read into the value
+	// (feature 017, D-2026-12-04-01): SS_FIELD_CONTENT_UNREAD.
+	Unread  []int
+	DupDeps []string
+	seen    map[string]bool
 }
 
 type placeholder struct {
@@ -60,7 +64,19 @@ func parseRoadmap(rel string, data []byte) ([]rawItem, bool, *Diagnostic) {
 		fenceN  int
 		inFence bool
 	)
+	// desc collects a Description, Outcome, or Scope value with its nested
+	// list items (feature 017). It only builds the value and records unread
+	// blocks; every line still goes through the checks below.
+	var desc *descBody
+	closeDesc := func() {
+		if desc != nil && cur != nil {
+			applyField(cur, desc.field, desc.value(), desc.line)
+			cur.Unread = append(cur.Unread, desc.unread...)
+		}
+		desc = nil
+	}
 	flush := func() {
+		closeDesc()
 		if cur != nil {
 			items = append(items, *cur)
 			cur = nil
@@ -180,6 +196,11 @@ func parseRoadmap(rel string, data []byte) ([]rawItem, bool, *Diagnostic) {
 			// "superseded-by: 002" or "Depends on: 001" without a list marker
 			// renders as text, but its author meant a field: fail visibly.
 			return nil, false, fail("SS_ITEM_MALFORMED", "A Depends on, Spec dir, or superseded-by label without a list marker is not supported.", lineNo)
+		}
+		if desc != nil {
+			if desc.feed(line, last, lines, i, prevBlockEnd, inHTML, inTable) {
+				closeDesc()
+			}
 		}
 		if pending != nil {
 			w, b := leadingIndent(line)
@@ -350,11 +371,17 @@ func parseRoadmap(rel string, data []byte) ([]rawItem, bool, *Diagnostic) {
 			return nil, false, fail("SS_ITEM_MALFORMED", "Item repeats a recognized field.", lineNo)
 		}
 		cur.seen[field] = true
-		pending = &pendingField{field: field, value: value, line: lineNo}
+		closeDesc()
+		if metricFields[field] {
+			pending = &pendingField{field: field, value: value, line: lineNo}
+		} else {
+			desc = &descBody{field: field, line: lineNo, parts: []string{value}}
+		}
 		metricOpen, metricBlank = metricFields[field], false
 		metricLine[lineNo] = metricFields[field]
 	}
 	apply()
+	closeDesc()
 	if inFence {
 		return nil, false, fail("SS_LAYOUT_UNSUPPORTED", "Code fence is not closed.", fenceLine)
 	}
@@ -1207,6 +1234,155 @@ func rawHTMLBlock(rest string) bool {
 		}
 	}
 	return false
+}
+
+// descBody is the body of a Description, Outcome, or Scope field (feature
+// 017, D-2026-12-04-01). parts[0] is the field-line text with its wrapped
+// continuation; each later part is one nested list item: two spaces per
+// level, the marker as written, and the item text with its wrapped
+// continuation. Any other visible nested block is not read; its first line
+// is recorded in unread.
+type descBody struct {
+	field  string
+	line   int
+	parts  []string
+	stack  []int // content columns of the open list items
+	target int   // part that paragraph text joins; -1 while in an unread block
+	blank  bool  // a blank line (or a closed fence or comment) came before
+	unread []int
+	// fenceCh/fenceN track a fence too deep for the main loop to see, and
+	// inComment a comment too deep for it; their lines are skipped here.
+	fenceCh   byte
+	fenceN    int
+	inComment bool
+}
+
+func (d *descBody) value() string {
+	var out []string
+	for i, p := range d.parts {
+		if i == 0 && p == "" {
+			continue
+		}
+		out = append(out, p)
+	}
+	return strings.Join(out, "\n")
+}
+
+func (d *descBody) skip(line int) {
+	d.unread = append(d.unread, line)
+	d.target, d.blank = -1, false
+}
+
+// feed takes the next roadmap line (index i) and reports whether the field
+// body has ended. It never decides whether a line is fatal or ends the
+// item: the main loop does that afterwards, as before feature 017.
+func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, inHTML, inTable bool) bool {
+	lineNo := i + 1
+	trim := strings.TrimSpace(line)
+	if trim == "" {
+		d.blank = true
+		return false
+	}
+	w, b := leadingIndent(line)
+	if w == 0 {
+		return true
+	}
+	rest := line[b:]
+	if d.fenceN > 0 {
+		if closesFence(line, d.fenceCh, d.fenceN) {
+			d.fenceN, d.blank = 0, true
+		}
+		return false
+	}
+	if d.inComment {
+		if strings.Contains(line, "-->") {
+			d.inComment, d.blank = false, true
+		}
+		return false
+	}
+	if _, _, _, ok := heading(line); ok || thematicBreak(line) || (setextUnderline(line) && paragraphLine(last)) {
+		return true
+	}
+	if afterBlock {
+		d.blank = true
+	}
+	if inHTML || (inTable && strings.Contains(line, "|")) {
+		return false // inside a block already reported
+	}
+	if strings.HasPrefix(rest, "<!--") {
+		// Comments are not visible content: not read, not reported.
+		if w > 3 && !strings.Contains(rest[4:], "-->") {
+			d.inComment = true
+		}
+		d.blank = true
+		return false
+	}
+	if bareMarker(trim) {
+		d.skip(lineNo) // an empty list item: renderers disagree on what it is
+		return false
+	}
+	marker := !strings.HasPrefix(rest, ">") && listMarker(line)
+	if !marker && !d.blank && d.target < 0 {
+		return false // still inside the unread block reported above
+	}
+	if marker && w == 1 {
+		return true // a sibling of the field's own bullet, not inside it
+	}
+	if marker || d.blank {
+		for len(d.stack) > 0 && w < d.stack[len(d.stack)-1] {
+			d.stack = d.stack[:len(d.stack)-1]
+		}
+	}
+	c := 2
+	if len(d.stack) > 0 {
+		c = d.stack[len(d.stack)-1]
+	}
+	rel := w - c
+	if rel <= 3 {
+		if n, ch, ok := openFence(rest); ok {
+			if w > 3 {
+				d.fenceCh, d.fenceN = ch, n
+			}
+			d.skip(lineNo)
+			return false
+		}
+		if strings.HasPrefix(rest, ">") || rawHTMLBlock(rest) || otherHTMLBlock(rest) ||
+			htmlBlockStart(rest, d.blank || d.target < 0) ||
+			(strings.Contains(rest, "|") && i+1 < len(lines) && delimiterRow(lines[i+1])) {
+			d.skip(lineNo)
+			return false
+		}
+	}
+	if marker && rel <= 3 {
+		text := afterMarker(rest)
+		level := len(d.stack)
+		d.parts = append(d.parts, strings.Repeat("  ", level)+rest[:markerWidth(rest)]+" "+strings.TrimSpace(text))
+		d.stack = append(d.stack, contentColumn(line))
+		d.target, d.blank = len(d.parts)-1, false
+		return false
+	}
+	if d.blank {
+		// A paragraph after a blank line, or indented code.
+		d.skip(lineNo)
+		return false
+	}
+	if d.target >= 0 {
+		d.parts[d.target] = strings.TrimSpace(d.parts[d.target] + " " + trim)
+	}
+	return false
+}
+
+// bareMarker reports a list marker with no text after it: "-", "*", "+",
+// or "1." / "1)".
+func bareMarker(trim string) bool {
+	if trim == "-" || trim == "*" || trim == "+" {
+		return true
+	}
+	j := 0
+	for j < len(trim) && j < 9 && trim[j] >= '0' && trim[j] <= '9' {
+		j++
+	}
+	return j > 0 && j == len(trim)-1 && (trim[j] == '.' || trim[j] == ')')
 }
 
 type pendingField struct {

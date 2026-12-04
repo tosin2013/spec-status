@@ -82,7 +82,7 @@ A maintainer whose roadmap has no nested content under descriptive fields upgrad
 - A nested line that looks like an item heading or a `Depends on` field is handled as today (fatal where it is fatal today).
 - A line that continues a bullet without indentation (lazy continuation) joins that bullet, as renderers show it.
 - Nesting deeper than the existing parser limit fails with the existing input-limit error.
-- A list item with no text (`  -`) contributes its marker alone.
+- A list item with no text (`  -`) is not read and gets the warning: renderers disagree on whether it is an empty item, a setext underline or text (decided during implementation, T008).
 - A field whose list is followed, after a blank line, by an unindented line: the field ends there, as today.
 - Trailing spaces and tabs on each value line are trimmed; untrusted text is stored as written (sanitizing for terminals stays a human-text concern).
 - A descriptive field with only an unread block and no line text or list stays `null`, with the warning.
@@ -96,7 +96,7 @@ A maintainer whose roadmap has no nested content under descriptive fields upgrad
 - **FR-003**: Each list item's line MUST be its marker as written, one space, and its text with wrapped continuation lines joined by single spaces.
 - **FR-004**: An item nested N levels below the field's first list level MUST start with 2×N spaces.
 - **FR-005**: Blank lines between items, or between the field line and the first item, MUST NOT change the value.
-- **FR-006**: Any other block nested under such a field or its items (a paragraph after a blank line, a block quote, a fenced or indented code block, a table, an HTML block) MUST be left out of the value and MUST produce one warning diagnostic at the block's first line. HTML comments MUST NOT produce it.
+- **FR-006**: Any other block nested under such a field or its items (a paragraph after a blank line, a block quote, a fenced or indented code block, a table, an HTML block, an empty list marker) MUST be left out of the value and MUST produce one warning diagnostic at the block's first line. HTML comments MUST NOT produce it.
 - **FR-007**: The new diagnostic MUST have a stable code documented in the diagnostics contract, severity `warning`, the roadmap path and line, and a message saying the content under the field was not read.
 - **FR-008**: `Depends on`, `Spec dir` and `superseded-by` MUST keep their closed field body unchanged.
 - **FR-009**: `Scope (out)`, `Notes`, `Governed by` and `Addresses` MUST behave as today.

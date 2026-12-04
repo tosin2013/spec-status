@@ -22,6 +22,7 @@ This extends `specs/001-spec-status/roadmap-format.md` (grammar) and `specs/001-
 | indented code (after a blank line, four or more columns past the enclosing content) | everything else |
 | a table (header and delimiter rows) | everything else |
 | an HTML block | everything else |
+| an empty list marker (`  -`) | everything else |
 
 An HTML comment (`<!-- … -->`) is not reported and is not read.
 
