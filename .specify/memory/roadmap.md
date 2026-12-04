@@ -1,6 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.9.2 → 1.9.3
+Bump rationale: PATCH — status transition.
+
+Changes this revision:
+  - 021 status: implemented → verified (feature 016; v0.6.0 published
+    2026-12-02, release run 46975380937; post-release checks passed; owner
+    approval 2026-12-04).
+
+Specs affected: 016-issues-roadmap-skill
+Open questions added/resolved: none
+
+Previous revision (1.9.2, 2026-12-02):
 Version change: 1.9.1 → 1.9.2
 Bump rationale: PATCH — status transition and wording clarifications.
 
@@ -1085,7 +1097,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   URL with six skills). No Windows machine was used outside CI; the native
   evidence is the CI legs and smoke jobs.
 
-### 021 — Issues-to-roadmap skill [status: implemented]
+### 021 — Issues-to-roadmap skill [status: verified]
 
 - **Description:** A seventh extension command, `speckit.spec-status.issues`,
   that reconciles a project's GitHub issues with the roadmap in both
@@ -1156,6 +1168,11 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
   fixture output byte-identical. v0.6.0 tagged; release run 46975380937
   passed. Not verified until v0.6.0 is published and its post-release checks
   pass.
+  Verified on 2026-12-04: v0.6.0 published 2026-12-02 (release run
+  46975380937); post-release checks passed (latest-release lookup, checksums,
+  release build at the tagged commit, `go install …@latest`, extension
+  installed from the release URL with seven skills). Owner approval
+  2026-12-04.
 
 ### Future
 
@@ -1210,4 +1227,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 
 ---
 
-**Version**: 1.9.2 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-02
+**Version**: 1.9.3 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-04
