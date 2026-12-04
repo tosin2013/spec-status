@@ -1252,9 +1252,12 @@ type descBody struct {
 	unread []int
 	// fenceCh/fenceN track a fence too deep for the main loop to see, and
 	// inComment a comment too deep for it; their lines are skipped here.
+	// Like renderers, such a block also ends when a line is indented less
+	// than deepMin, the content column it was opened in (its list item ended).
 	fenceCh   byte
 	fenceN    int
 	inComment bool
+	deepMin   int
 }
 
 func (d *descBody) value() string {
@@ -1288,17 +1291,17 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 		return true
 	}
 	rest := line[b:]
-	if d.fenceN > 0 {
-		if closesFence(line, d.fenceCh, d.fenceN) {
-			d.fenceN, d.blank = 0, true
+	if d.fenceN > 0 || d.inComment {
+		if w >= d.deepMin {
+			if d.fenceN > 0 && closesFence(line, d.fenceCh, d.fenceN) {
+				d.fenceN, d.blank = 0, true
+			} else if d.inComment && strings.Contains(line, "-->") {
+				d.inComment, d.blank = false, true
+			}
+			return false
 		}
-		return false
-	}
-	if d.inComment {
-		if strings.Contains(line, "-->") {
-			d.inComment, d.blank = false, true
-		}
-		return false
+		// The list item holding the block ended, and so did the block.
+		d.fenceN, d.inComment, d.blank = 0, false, true
 	}
 	if _, _, _, ok := heading(line); ok || thematicBreak(line) || (setextUnderline(line) && paragraphLine(last)) {
 		return true
@@ -1309,12 +1312,9 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 	if inHTML || (inTable && strings.Contains(line, "|")) {
 		return false // inside a block already reported
 	}
-	if strings.HasPrefix(rest, "<!--") {
-		// Comments are not visible content: not read, not reported.
-		if w > 3 && !strings.Contains(rest[4:], "-->") {
-			d.inComment = true
-		}
-		d.blank = true
+	if d.target >= 0 && delimiterRow(line) {
+		// The previous line, already read as text, became a table header.
+		d.skip(lineNo)
 		return false
 	}
 	if bareMarker(trim) {
@@ -1339,9 +1339,17 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 	}
 	rel := w - c
 	if rel <= 3 {
+		if strings.HasPrefix(rest, "<!--") {
+			// Comments are not visible content: not read, not reported.
+			if w > 3 && !strings.Contains(rest[4:], "-->") {
+				d.inComment, d.deepMin = true, c
+			}
+			d.blank = true
+			return false
+		}
 		if n, ch, ok := openFence(rest); ok {
 			if w > 3 {
-				d.fenceCh, d.fenceN = ch, n
+				d.fenceCh, d.fenceN, d.deepMin = ch, n, c
 			}
 			d.skip(lineNo)
 			return false
@@ -1354,10 +1362,14 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 		}
 	}
 	if marker && rel <= 3 {
-		text := afterMarker(rest)
 		level := len(d.stack)
-		d.parts = append(d.parts, strings.Repeat("  ", level)+rest[:markerWidth(rest)]+" "+strings.TrimSpace(text))
 		d.stack = append(d.stack, contentColumn(line))
+		if spacesAfterMarker(rest) > 4 {
+			// The item opens with indented code, which is not read.
+			d.skip(lineNo)
+			return false
+		}
+		d.parts = append(d.parts, strings.Repeat("  ", level)+rest[:markerWidth(rest)]+" "+strings.TrimSpace(afterMarker(rest)))
 		d.target, d.blank = len(d.parts)-1, false
 		return false
 	}
@@ -1367,7 +1379,12 @@ func (d *descBody) feed(line, last string, lines []string, i int, afterBlock, in
 		return false
 	}
 	if d.target >= 0 {
-		d.parts[d.target] = strings.TrimSpace(d.parts[d.target] + " " + trim)
+		// Join wrapped text without touching the item's leading indentation.
+		if p := strings.TrimRight(d.parts[d.target], " \t"); strings.TrimSpace(p) == "" {
+			d.parts[d.target] = trim
+		} else {
+			d.parts[d.target] = p + " " + trim
+		}
 	}
 	return false
 }

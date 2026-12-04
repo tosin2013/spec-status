@@ -126,4 +126,12 @@
 - **T016:** every baseline file is byte-identical except:
   - the repository root's `--json`, whose only change is entry 021's Description gaining its five sub-bullets (SC-002);
   - the three new `testdata/field-lists/*` roots (21 new files).
+- **Review:** a local `/code-review` (medium) of PR #98 found six parser defects and one docs nit, each reproduced. All are fixed, with a hand-written regression case each in `TestFieldListsReviewCases`; all six fail on the previous commit. The defects:
+  - a wrapped nested item lost its indentation;
+  - an unclosed fence or comment deeper than three columns swallowed later items: it now ends when its list item ends, as renderers do;
+  - indented code starting with `<!--` was taken for a comment;
+  - a table formed from continuation lines silently dropped its rows: it is now reported at the delimiter row;
+  - an item opening with indented code (marker plus five or more spaces) was read as text: it is now reported.
+
+  The docs nit: the `docs/limits.md` bullet was placed inside a nested list. Doomer was tried first: the upload succeeded, but the service returned no findings (`agent_assessment_required`, `full_review_disabled`).
 - **T017:** `TestOutputReferenceCodesMatchDiagnosticsContract` required the new code in `extensions/spec-status/reference/output.md` too; added. `go test ./...`, `go vet`, gofmt and actionlint are clean.

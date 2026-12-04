@@ -210,3 +210,45 @@ func TestFieldListsUnchangedRules(t *testing.T) {
 		}
 	})
 }
+
+// Review findings on PR #98 (local /code-review): each case once dropped
+// visible text silently or lost an item's nesting. Inline roadmaps: the item
+// heading is line 5 and the field line is line 7.
+func TestFieldListsReviewCases(t *testing.T) {
+	cases := []struct {
+		name, fields string
+		want         fieldValues
+		unread       []int
+	}{
+		{"wrapped nested item keeps its indent",
+			"- **Outcome:**\n  - a\n    - b\n      wrapped\n",
+			fieldValues{nil, sp("- a\n  - b wrapped"), nil}, []int{}},
+		{"unclosed deep fence ends with its item",
+			"- **Description:**\n  - item\n    ```\n    code\n  - next\n",
+			fieldValues{sp("- item\n- next"), nil, nil}, []int{9}},
+		{"unclosed deep comment ends with its item",
+			"- **Description:**\n  - item\n      <!-- x\n  - more item\n",
+			fieldValues{sp("- item\n- more item"), nil, nil}, []int{}},
+		{"indented code starting with a comment opener is code",
+			"- **Description:** Lead.\n\n      <!-- visible code\n      more code\n  - item after\n",
+			fieldValues{sp("Lead.\n- item after"), nil, nil}, []int{9}},
+		{"table formed from continuation lines is reported",
+			"- **Description:** a | b\n  --|--\n  c | d\n",
+			fieldValues{sp("a | b"), nil, nil}, []int{8}},
+		{"item opening with indented code is reported",
+			"- **Description:**\n  -      code block\n",
+			fieldValues{nil, nil, nil}, []int{8}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rep := inlineRoadmap(t, "### 001 — A [status: planned]\n\n"+c.fields)
+			if rep.Fatal != nil {
+				t.Fatalf("fatal %+v", rep.Fatal)
+			}
+			checkValues(t, jsonValues(t, rep), map[string]fieldValues{"001": c.want})
+			if got := unreadLines(rep); !reflect.DeepEqual(got, c.unread) {
+				t.Errorf("SS_FIELD_CONTENT_UNREAD lines %v, want %v", got, c.unread)
+			}
+		})
+	}
+}
