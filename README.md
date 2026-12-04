@@ -80,6 +80,7 @@ That binary reports `label: module build`, not `label: release build`. A checkou
 | `SS_TASKS_DONE_STATUS_EARLY`, info | Every task in an item's `tasks.md` is checked, but the roadmap still says `planned`, `specced` or another status before `implemented`. The roadmap is probably out of date; `spec` does not decide that the work is verified. |
 | `SS_FIELD_PLACEHOLDER`, info | A `Spec dir` or `Depends on` field still holds a template placeholder, such as the speckit-roadmap template's `[specs/001-.../ — set once the spec exists; otherwise omit]`. The field is treated as not set. A bracketed real ID such as `[002]` is still reported as malformed, never dropped. |
 | `SS_DEPENDENCY_DUPLICATE`, warning | A `Depends on` list names the same item twice. It is counted once. |
+| `SS_FIELD_CONTENT_UNREAD`, warning | Something other than a nested list sits under a `Description`, `Outcome` or `Scope (in)` field: a second paragraph, a quote, a code block, a table or an HTML block. Nested list items are read into the value; this block is not, and the warning gives its line. Since v0.6.1. |
 
 ## Example
 

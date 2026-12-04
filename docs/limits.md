@@ -34,6 +34,7 @@ Under the acceptance bar (decision D-2026-11-07-09), a wrong result on input out
     - split across two lines.
   - Where such a label appears under a nested bullet, in a descriptive value, or in prose outside items, its value is ignored without a diagnostic.
   - An item heading written with entities (`### 00&#50; — B &#91;status: planned]`) is not recognized, and the item is not counted.
+- A `Description`, `Outcome` or `Scope (in)` value includes its nested list items, one per line (since v0.6.1). Other content nested under those fields, such as a second paragraph, a quote, a code block, a table or an HTML block, is not part of the value; each such block is reported as `SS_FIELD_CONTENT_UNREAD` (warning) at its first line.
 - A repeated ID in one `Depends on` list (`002, 002`) is listed twice without a diagnostic; the blocked count still counts the item once. A `Spec dir` written as a Markdown link is kept as raw text and reported as a missing directory, not as unsupported syntax.
 - Item 001 is recorded `verified` under owner decision D-2026-11-08-05, after three review rounds by separate AI agent sessions.
   - Each round found new contrived layouts that hid a `Depends on`, `Spec dir` or `superseded-by` value, and each one was fixed.
